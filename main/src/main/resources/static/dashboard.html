@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PMS 대시보드</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 32px;
+      background: #1a1d27;
+      border-bottom: 1px solid #2d3148;
+    }
+    header h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.3px; }
+    header h1 span { color: #6c7aff; }
+    .last-updated { font-size: 0.75rem; color: #64748b; }
+    .nav { display: flex; gap: 6px; }
+    .nav a {
+      font-size: 0.72rem;
+      padding: 5px 12px;
+      border-radius: 6px;
+      border: 1px solid #2d3148;
+      color: #64748b;
+      text-decoration: none;
+      transition: all 0.15s;
+    }
+    .nav a:hover { color: #e2e8f0; border-color: #475569; }
+    .nav a.active { color: #a5b4fc; border-color: #6c7aff; background: #6c7aff11; }
+
+    /* ── Layout ── */
+    main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* ── Section title ── */
+    .section-title {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #64748b;
+      margin-bottom: 12px;
+    }
+
+    /* ── KPI Cards ── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    .kpi-card {
+      background: #1a1d27;
+      border: 1px solid #2d3148;
+      border-radius: 12px;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      border-radius: 12px 12px 0 0;
+    }
+    .kpi-card.red::before   { background: #ef4444; }
+    .kpi-card.amber::before { background: #f59e0b; }
+    .kpi-card.blue::before  { background: #3b82f6; }
+    .kpi-card.green::before { background: #22c55e; }
+
+    .kpi-label { font-size: 0.75rem; color: #94a3b8; }
+    .kpi-value { font-size: 2.4rem; font-weight: 700; line-height: 1; }
+    .kpi-card.red   .kpi-value { color: #f87171; }
+    .kpi-card.amber .kpi-value { color: #fbbf24; }
+    .kpi-card.blue  .kpi-value { color: #60a5fa; }
+    .kpi-card.green .kpi-value { color: #4ade80; }
+    .kpi-sub { font-size: 0.72rem; color: #64748b; }
+
+    /* ── Middle row ── */
+    .middle-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+    }
+
+    /* ── Panel ── */
+    .panel {
+      background: #1a1d27;
+      border: 1px solid #2d3148;
+      border-radius: 12px;
+      padding: 20px 24px;
+    }
+    .panel-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 16px;
+    }
+
+    /* ── Donut chart ── */
+    .chart-wrap {
+      position: relative;
+      width: 180px;
+      height: 180px;
+      margin: 0 auto 16px;
+    }
+    .chart-center-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .chart-center-label span:first-child { font-size: 1.8rem; font-weight: 700; }
+    .chart-center-label span:last-child  { font-size: 0.65rem; color: #64748b; }
+    .legend {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+    }
+    .legend-left { display: flex; align-items: center; gap: 8px; }
+    .legend-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .legend-count { color: #94a3b8; }
+
+    /* ── Inbox status bars ── */
+    .status-bar-list { display: flex; flex-direction: column; gap: 12px; }
+    .status-bar-item {}
+    .status-bar-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      margin-bottom: 5px;
+    }
+    .status-bar-label { color: #94a3b8; }
+    .status-bar-count { font-weight: 600; }
+    .status-bar-track {
+      height: 6px;
+      background: #2d3148;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .status-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.6s ease;
+    }
+
+    /* ── Device cards ── */
+    .device-list { display: flex; flex-direction: column; gap: 10px; }
+    .device-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: #0f1117;
+      border-radius: 8px;
+      border: 1px solid #2d3148;
+    }
+    .device-left { display: flex; align-items: center; gap: 10px; }
+    .device-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .device-dot.active      { background: #22c55e; box-shadow: 0 0 6px #22c55e88; }
+    .device-dot.inactive    { background: #64748b; }
+    .device-dot.maintenance { background: #f59e0b; box-shadow: 0 0 6px #f59e0b88; }
+    .device-name { font-size: 0.78rem; font-weight: 500; }
+    .device-meta { font-size: 0.68rem; color: #64748b; }
+    .device-badge {
+      font-size: 0.65rem;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+    .device-badge.active      { background: #14532d44; color: #4ade80; border: 1px solid #14532d; }
+    .device-badge.inactive    { background: #1e293b; color: #94a3b8; border: 1px solid #334155; }
+    .device-badge.maintenance { background: #78350f44; color: #fbbf24; border: 1px solid #78350f; }
+
+    /* ── Alert list ── */
+    .bottom-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .alert-list { display: flex; flex-direction: column; gap: 8px; }
+    .alert-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 14px;
+      background: #0f1117;
+      border-radius: 8px;
+      border: 1px solid #2d3148;
+      border-left-width: 3px;
+    }
+    .alert-item.urgent       { border-left-color: #ef4444; }
+    .alert-item.monitoring   { border-left-color: #3b82f6; }
+    .alert-item.need-judge   { border-left-color: #f59e0b; }
+    .alert-item.other        { border-left-color: #8b5cf6; }
+
+    .alert-icon { font-size: 1rem; margin-top: 1px; flex-shrink: 0; }
+    .alert-body { flex: 1; min-width: 0; }
+    .alert-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 2px;
+    }
+    .alert-title { font-size: 0.78rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .alert-time  { font-size: 0.65rem; color: #64748b; white-space: nowrap; flex-shrink: 0; }
+    .alert-desc  { font-size: 0.7rem; color: #64748b; }
+    .alert-status-badge {
+      font-size: 0.62rem;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .badge-sent         { background: #1e3a5f; color: #60a5fa; border: 1px solid #1e40af; }
+    .badge-pending      { background: #1a1d27; color: #64748b; border: 1px solid #334155; }
+    .badge-acknowledged { background: #14532d44; color: #4ade80; border: 1px solid #166534; }
+    .badge-resolved     { background: #374151; color: #9ca3af; border: 1px solid #4b5563; }
+
+    /* ── Maintenance table ── */
+    .maint-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+    .maint-table th {
+      text-align: left;
+      padding: 6px 10px;
+      color: #64748b;
+      font-weight: 500;
+      border-bottom: 1px solid #2d3148;
+    }
+    .maint-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid #1e2235;
+      vertical-align: middle;
+    }
+    .maint-table tr:last-child td { border-bottom: none; }
+    .priority-badge {
+      font-size: 0.62rem;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-weight: 700;
+    }
+    .priority-urgent { background: #450a0a44; color: #f87171; border: 1px solid #7f1d1d; }
+    .priority-high   { background: #431407aa; color: #fb923c; border: 1px solid #7c2d12; }
+    .priority-medium { background: #1c1917aa; color: #fbbf24; border: 1px solid #78350f; }
+    .priority-low    { background: #052e1644; color: #4ade80; border: 1px solid #14532d; }
+
+    .maint-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.68rem;
+      color: #94a3b8;
+    }
+    .maint-status-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>PMS <span>대시보드</span></h1>
+  <nav class="nav">
+    <a href="dashboard.html" class="active">대시보드</a>
+    <a href="map.html">지도</a>
+    <a href="inbox-monitor.html">인박스 모니터</a>
+    <a href="inspection-events.html">탐측 이벤트</a>
+    <a href="pci-trend.html">PCI 트렌드</a>
+    <a href="maintenance.html">유지보수</a>
+    <a href="alerts.html">알림 센터</a>
+    <a href="devices.html">디바이스</a>
+  </nav>
+  <span class="last-updated">기준 시각: 2026-03-05 08:30 KST</span>
+</header>
+
+<main>
+
+  <!-- KPI Cards -->
+  <div>
+    <p class="section-title">주요 지표</p>
+    <div class="kpi-grid">
+      <div class="kpi-card red">
+        <span class="kpi-label">미확인 긴급 알림</span>
+        <span class="kpi-value">2</span>
+        <span class="kpi-sub">URGENT · SENT 상태</span>
+      </div>
+      <div class="kpi-card amber">
+        <span class="kpi-label">미처리 인박스</span>
+        <span class="kpi-value">3</span>
+        <span class="kpi-sub">PENDING 1 · PROCESSING 1 · FAILED 1</span>
+      </div>
+      <div class="kpi-card blue">
+        <span class="kpi-label">진행 중 유지보수</span>
+        <span class="kpi-value">1</span>
+        <span class="kpi-sub">IN_PROGRESS 상태</span>
+      </div>
+      <div class="kpi-card green">
+        <span class="kpi-label">활성 디바이스</span>
+        <span class="kpi-value">1</span>
+        <span class="kpi-sub">전체 3대 중 ACTIVE</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Middle row -->
+  <div class="middle-row">
+
+    <!-- Donut: 탐측 이벤트 등급 분포 -->
+    <div class="panel">
+      <p class="panel-title">탐측 이벤트 등급 분포</p>
+      <div class="chart-wrap">
+        <canvas id="gradeChart"></canvas>
+        <div class="chart-center-label">
+          <span>8</span>
+          <span>총 이벤트</span>
+        </div>
+      </div>
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-left">
+            <div class="legend-dot" style="background:#ef4444"></div>
+            <span>GRADE_1 (즉시 조치)</span>
+          </div>
+          <span class="legend-count">3건</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-left">
+            <div class="legend-dot" style="background:#f59e0b"></div>
+            <span>GRADE_2 (징후 포착)</span>
+          </div>
+          <span class="legend-count">2건</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-left">
+            <div class="legend-dot" style="background:#3b82f6"></div>
+            <span>GRADE_3 (추가 판단)</span>
+          </div>
+          <span class="legend-count">2건</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-left">
+            <div class="legend-dot" style="background:#22c55e"></div>
+            <span>정상 (이상 없음)</span>
+          </div>
+          <span class="legend-count">1건</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Inbox 상태 현황 -->
+    <div class="panel">
+      <p class="panel-title">인박스 처리 현황</p>
+      <div class="status-bar-list">
+        <div class="status-bar-item">
+          <div class="status-bar-header">
+            <span class="status-bar-label">PROCESSED</span>
+            <span class="status-bar-count" style="color:#4ade80">8건</span>
+          </div>
+          <div class="status-bar-track">
+            <div class="status-bar-fill" style="width:72.7%;background:#22c55e"></div>
+          </div>
+        </div>
+        <div class="status-bar-item">
+          <div class="status-bar-header">
+            <span class="status-bar-label">PENDING</span>
+            <span class="status-bar-count" style="color:#94a3b8">1건</span>
+          </div>
+          <div class="status-bar-track">
+            <div class="status-bar-fill" style="width:9.1%;background:#475569"></div>
+          </div>
+        </div>
+        <div class="status-bar-item">
+          <div class="status-bar-header">
+            <span class="status-bar-label">PROCESSING</span>
+            <span class="status-bar-count" style="color:#60a5fa">1건</span>
+          </div>
+          <div class="status-bar-track">
+            <div class="status-bar-fill" style="width:9.1%;background:#3b82f6"></div>
+          </div>
+        </div>
+        <div class="status-bar-item">
+          <div class="status-bar-header">
+            <span class="status-bar-label">FAILED</span>
+            <span class="status-bar-count" style="color:#f87171">1건</span>
+          </div>
+          <div class="status-bar-track">
+            <div class="status-bar-fill" style="width:9.1%;background:#ef4444"></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:20px;padding-top:16px;border-top:1px solid #2d3148">
+        <p style="font-size:0.72rem;color:#64748b;margin-bottom:8px">FAILED 이벤트 상세</p>
+        <div style="background:#0f1117;border:1px solid #7f1d1d;border-radius:8px;padding:10px 12px">
+          <p style="font-size:0.72rem;color:#f87171;font-weight:600">inbox-011 · retry 3회</p>
+          <p style="font-size:0.68rem;color:#94a3b8;margin-top:3px">Road segment mapping failed: no segment found within 100m</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 디바이스 현황 -->
+    <div class="panel">
+      <p class="panel-title">엣지 디바이스 현황</p>
+      <div class="device-list">
+        <div class="device-item">
+          <div class="device-left">
+            <div class="device-dot active"></div>
+            <div>
+              <p class="device-name">DEV-SEOUL-001</p>
+              <p class="device-meta">마지막 통신: 08:30 (0분 전)</p>
+            </div>
+          </div>
+          <span class="device-badge active">ACTIVE</span>
+        </div>
+        <div class="device-item">
+          <div class="device-left">
+            <div class="device-dot maintenance"></div>
+            <div>
+              <p class="device-name">DEV-DAEGU-001</p>
+              <p class="device-meta">마지막 통신: 2026-02-20</p>
+            </div>
+          </div>
+          <span class="device-badge maintenance">MAINTENANCE</span>
+        </div>
+        <div class="device-item">
+          <div class="device-left">
+            <div class="device-dot inactive"></div>
+            <div>
+              <p class="device-name">DEV-BUSAN-001</p>
+              <p class="device-meta">마지막 통신: 2025-12-01</p>
+            </div>
+          </div>
+          <span class="device-badge inactive">INACTIVE</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom row -->
+  <div class="bottom-row">
+
+    <!-- 최근 알림 -->
+    <div class="panel">
+      <p class="panel-title">최근 알림</p>
+      <div class="alert-list">
+
+        <div class="alert-item urgent">
+          <span class="alert-icon">🚨</span>
+          <div class="alert-body">
+            <div class="alert-top">
+              <span class="alert-title">경부고속도로 · GRADE_1 포트홀</span>
+              <span class="alert-status-badge badge-sent">SENT</span>
+            </div>
+            <span class="alert-time">2026-03-03 14:30</span>
+          </div>
+        </div>
+
+        <div class="alert-item monitoring">
+          <span class="alert-icon">👁</span>
+          <div class="alert-body">
+            <div class="alert-top">
+              <span class="alert-title">1번 국도 · GRADE_2 골재 탈리</span>
+              <span class="alert-status-badge badge-pending">PENDING</span>
+            </div>
+            <span class="alert-time">2026-03-04 09:00</span>
+          </div>
+        </div>
+
+        <div class="alert-item need-judge">
+          <span class="alert-icon">🔍</span>
+          <div class="alert-body">
+            <div class="alert-top">
+              <span class="alert-title">지방도 317호 · GRADE_3 기타</span>
+              <span class="alert-status-badge badge-pending">PENDING</span>
+            </div>
+            <span class="alert-time">2026-03-04 16:00</span>
+          </div>
+        </div>
+
+        <div class="alert-item monitoring">
+          <span class="alert-icon">👁</span>
+          <div class="alert-body">
+            <div class="alert-top">
+              <span class="alert-title">1번 국도 · GRADE_2 균열</span>
+              <span class="alert-status-badge badge-acknowledged">ACKNOWLEDGED</span>
+            </div>
+            <span class="alert-time">2026-03-01 10:20</span>
+          </div>
+        </div>
+
+        <div class="alert-item urgent">
+          <span class="alert-icon">✅</span>
+          <div class="alert-body">
+            <div class="alert-top">
+              <span class="alert-title">경부고속도로 · GRADE_1 포트홀</span>
+              <span class="alert-status-badge badge-resolved">RESOLVED</span>
+            </div>
+            <span class="alert-time">2026-03-01 09:10</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- 유지보수 현황 -->
+    <div class="panel">
+      <p class="panel-title">유지보수 현황</p>
+      <table class="maint-table">
+        <thead>
+          <tr>
+            <th>구간</th>
+            <th>작업 유형</th>
+            <th>우선순위</th>
+            <th>상태</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="color:#cbd5e1">1번 국도</td>
+            <td>균열 실링</td>
+            <td><span class="priority-badge priority-high">HIGH</span></td>
+            <td>
+              <span class="maint-status">
+                <span class="maint-status-dot" style="background:#3b82f6"></span>
+                IN_PROGRESS
+              </span>
+            </td>
+          </tr>
+          <tr>
+            <td style="color:#cbd5e1">지방도 317호</td>
+            <td>패칭</td>
+            <td><span class="priority-badge priority-medium">MEDIUM</span></td>
+            <td>
+              <span class="maint-status">
+                <span class="maint-status-dot" style="background:#f59e0b"></span>
+                SCHEDULED
+              </span>
+            </td>
+          </tr>
+          <tr>
+            <td style="color:#cbd5e1">강남대로</td>
+            <td>기타</td>
+            <td><span class="priority-badge priority-low">LOW</span></td>
+            <td>
+              <span class="maint-status">
+                <span class="maint-status-dot" style="background:#475569"></span>
+                PENDING
+              </span>
+            </td>
+          </tr>
+          <tr>
+            <td style="color:#cbd5e1">1번 국도</td>
+            <td>패칭</td>
+            <td><span class="priority-badge priority-urgent">URGENT</span></td>
+            <td>
+              <span class="maint-status">
+                <span class="maint-status-dot" style="background:#ef4444"></span>
+                FAILED
+              </span>
+            </td>
+          </tr>
+          <tr>
+            <td style="color:#cbd5e1">경부고속도로</td>
+            <td>재포장</td>
+            <td><span class="priority-badge priority-high">HIGH</span></td>
+            <td>
+              <span class="maint-status">
+                <span class="maint-status-dot" style="background:#64748b"></span>
+                CANCELLED
+              </span>
+            </td>
+          </tr>
+          <tr>
+            <td style="color:#cbd5e1">경부고속도로</td>
+            <td>전면 재시공</td>
+            <td><span class="priority-badge priority-urgent">URGENT</span></td>
+            <td>
+              <span class="maint-status">
+                <span class="maint-status-dot" style="background:#22c55e"></span>
+                COMPLETED
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</main>
+
+<script>
+  const ctx = document.getElementById('gradeChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['GRADE_1', 'GRADE_2', 'GRADE_3', '정상'],
+      datasets: [{
+        data: [3, 2, 2, 1],
+        backgroundColor: ['#ef4444', '#f59e0b', '#3b82f6', '#22c55e'],
+        borderColor: '#1a1d27',
+        borderWidth: 3,
+        hoverOffset: 6,
+      }]
+    },
+    options: {
+      cutout: '72%',
+      plugins: { legend: { display: false }, tooltip: {
+        callbacks: {
+          label: ctx => ` ${ctx.label}: ${ctx.raw}건`
+        }
+      }},
+    }
+  });
+</script>
+
+</body>
+</html>

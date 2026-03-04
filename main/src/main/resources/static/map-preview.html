@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI-PMS 도로 파손 현황</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #e2e8f0; }
+
+    #app { display: flex; height: 100vh; }
+
+    #map { flex: 1; }
+
+    #sidebar {
+      width: 300px;
+      background: #1e293b;
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid #334155;
+      overflow: hidden;
+    }
+
+    #sidebar-header {
+      padding: 20px 16px 12px;
+      border-bottom: 1px solid #334155;
+    }
+
+    #sidebar-header h1 { font-size: 16px; font-weight: 700; color: #f1f5f9; }
+    #sidebar-header p  { font-size: 11px; color: #64748b; margin-top: 4px; }
+
+    #stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      padding: 12px 16px;
+      border-bottom: 1px solid #334155;
+    }
+
+    .stat-box {
+      background: #0f172a;
+      border-radius: 8px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .stat-box .val { font-size: 20px; font-weight: 700; }
+    .stat-box .lbl { font-size: 10px; color: #64748b; margin-top: 2px; }
+    .grade-1 { color: #ef4444; }
+    .grade-2 { color: #f97316; }
+    .grade-3 { color: #eab308; }
+
+    #legend {
+      padding: 12px 16px;
+      border-bottom: 1px solid #334155;
+    }
+    #legend h2 { font-size: 11px; color: #94a3b8; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .legend-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 12px; }
+    .legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+    .dot-1 { background: #ef4444; }
+    .dot-2 { background: #f97316; }
+    .dot-3 { background: #eab308; }
+    .dot-path { width: 24px; height: 3px; border-radius: 2px; background: #3b82f6; flex-shrink: 0; }
+
+    #event-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 16px;
+    }
+    #event-list h2 { font-size: 11px; color: #94a3b8; margin-bottom: 8px; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .event-item {
+      background: #0f172a;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      border: 1px solid #1e293b;
+      transition: border-color 0.15s;
+    }
+    .event-item:hover { border-color: #475569; }
+    .event-item .ev-top { display: flex; justify-content: space-between; align-items: center; }
+    .ev-type { font-size: 13px; font-weight: 600; }
+    .ev-grade {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+    }
+    .bg-1 { background: #7f1d1d; color: #fca5a5; }
+    .bg-2 { background: #7c2d12; color: #fdba74; }
+    .bg-3 { background: #713f12; color: #fde047; }
+    .ev-meta { font-size: 11px; color: #64748b; margin-top: 4px; }
+    .ev-id   { font-size: 10px; color: #475569; margin-top: 2px; font-family: monospace; }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 2px; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="map"></div>
+  <div id="sidebar">
+    <div id="sidebar-header">
+      <h1>AI-PMS 도로 파손 현황</h1>
+      <p id="vehicle-info">차량 V-001 · 2026-03-04 09:15 ~ 10:42</p>
+    </div>
+    <div id="stats">
+      <div class="stat-box"><div class="val grade-1" id="cnt-1">0</div><div class="lbl">1등급 긴급</div></div>
+      <div class="stat-box"><div class="val grade-2" id="cnt-2">0</div><div class="lbl">2등급 모니터링</div></div>
+      <div class="stat-box"><div class="val grade-3" id="cnt-3">0</div><div class="lbl">3등급 추가수집</div></div>
+    </div>
+    <div id="legend">
+      <h2>범례</h2>
+      <div class="legend-row"><div class="legend-dot dot-1"></div><span>1등급 — 즉시 조치 필요</span></div>
+      <div class="legend-row"><div class="legend-dot dot-2"></div><span>2등급 — 징후 포착</span></div>
+      <div class="legend-row"><div class="legend-dot dot-3"></div><span>3등급 — 추가 판단 필요</span></div>
+      <div class="legend-row"><div class="legend-dot dot-path"></div><span>차량 이동 경로</span></div>
+    </div>
+    <div id="event-list">
+      <h2>탐지 이벤트</h2>
+      <div id="events"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  // ── 샘플 GPS 경로 (서울 강남구 일대) ──────────────────────────────
+  const path = [
+    [37.4979, 127.0276], [37.4982, 127.0291], [37.4985, 127.0307],
+    [37.4988, 127.0323], [37.4991, 127.0339], [37.4994, 127.0355],
+    [37.4997, 127.0371], [37.5000, 127.0387], [37.5003, 127.0403],
+    [37.5006, 127.0419], [37.5009, 127.0435], [37.5012, 127.0451],
+    [37.5015, 127.0467], [37.5018, 127.0483], [37.5021, 127.0499],
+    [37.5024, 127.0515], [37.5027, 127.0531], [37.5030, 127.0547],
+  ];
+
+  // ── 파손 탐지 이벤트 (샘플) ──────────────────────────────────────
+  const events = [
+    {
+      id: 'EVT-20260304-001',
+      lat: 37.4988, lng: 127.0323,
+      grade: 1,
+      type: '포트홀',
+      severity: '대형 (직경 42cm)',
+      time: '09:22:15',
+      pci: 18,
+    },
+    {
+      id: 'EVT-20260304-002',
+      lat: 37.5003, lng: 127.0403,
+      grade: 2,
+      type: '종방향 균열',
+      severity: '중간 (길이 3.2m)',
+      time: '09:35:08',
+      pci: 51,
+    },
+    {
+      id: 'EVT-20260304-003',
+      lat: 37.5012, lng: 127.0451,
+      grade: 3,
+      type: '표면 마모',
+      severity: '경미 (구간 1.5m²)',
+      time: '09:44:33',
+      pci: 67,
+    },
+    {
+      id: 'EVT-20260304-004',
+      lat: 37.4997, lng: 127.0371,
+      grade: 1,
+      type: '함몰',
+      severity: '대형 (깊이 8cm)',
+      time: '09:29:50',
+      pci: 22,
+    },
+    {
+      id: 'EVT-20260304-005',
+      lat: 37.5021, lng: 127.0499,
+      grade: 2,
+      type: '횡방향 균열',
+      severity: '중간 (길이 2.8m)',
+      time: '09:51:17',
+      pci: 48,
+    },
+    {
+      id: 'EVT-20260304-006',
+      lat: 37.5027, lng: 127.0531,
+      grade: 3,
+      type: '러팅',
+      severity: '경미 (깊이 6mm)',
+      time: '10:01:44',
+      pci: 72,
+    },
+  ];
+
+  const gradeColor = { 1: '#ef4444', 2: '#f97316', 3: '#eab308' };
+  const gradeLabel = { 1: '1등급', 2: '2등급', 3: '3등급' };
+  const gradeBg    = { 1: 'bg-1',   2: 'bg-2',   3: 'bg-3' };
+
+  // ── 지도 초기화 ───────────────────────────────────────────────────
+  const map = L.map('map', { zoomControl: true }).setView([37.5006, 127.0413], 14);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors',
+    maxZoom: 19,
+  }).addTo(map);
+
+  // ── 이동 경로 표시 ────────────────────────────────────────────────
+  L.polyline(path, { color: '#3b82f6', weight: 4, opacity: 0.7, dashArray: '6, 4' }).addTo(map);
+
+  // 경로 시작점
+  L.circleMarker(path[0], { radius: 7, color: '#3b82f6', fillColor: '#60a5fa', fillOpacity: 1, weight: 2 })
+    .bindTooltip('출발', { permanent: false }).addTo(map);
+  // 경로 끝점
+  L.circleMarker(path[path.length - 1], { radius: 7, color: '#3b82f6', fillColor: '#1d4ed8', fillOpacity: 1, weight: 2 })
+    .bindTooltip('도착', { permanent: false }).addTo(map);
+
+  // ── 마커 및 사이드바 렌더링 ───────────────────────────────────────
+  const markerMap = {};
+  const cnt = { 1: 0, 2: 0, 3: 0 };
+
+  events.forEach(ev => {
+    cnt[ev.grade]++;
+
+    const icon = L.divIcon({
+      className: '',
+      html: `<div style="
+        width:20px;height:20px;border-radius:50%;
+        background:${gradeColor[ev.grade]};
+        border:2px solid white;
+        box-shadow:0 0 6px ${gradeColor[ev.grade]}99;
+        display:flex;align-items:center;justify-content:center;
+        font-size:10px;font-weight:700;color:white;
+      ">${ev.grade}</div>`,
+      iconSize: [20, 20],
+      iconAnchor: [10, 10],
+    });
+
+    const marker = L.marker([ev.lat, ev.lng], { icon })
+      .bindPopup(`
+        <div style="font-family:sans-serif;min-width:180px;">
+          <div style="font-weight:700;font-size:14px;margin-bottom:6px;">${ev.type}</div>
+          <div style="font-size:12px;color:#555;margin-bottom:4px;">등급: <b style="color:${gradeColor[ev.grade]}">${gradeLabel[ev.grade]}</b></div>
+          <div style="font-size:12px;color:#555;margin-bottom:4px;">심각도: ${ev.severity}</div>
+          <div style="font-size:12px;color:#555;margin-bottom:4px;">탐지 시각: ${ev.time}</div>
+          <div style="font-size:12px;color:#555;margin-bottom:4px;">PCI 지수: ${ev.pci}</div>
+          <div style="font-size:10px;color:#999;margin-top:6px;font-family:monospace;">${ev.id}</div>
+        </div>
+      `)
+      .addTo(map);
+
+    markerMap[ev.id] = marker;
+
+    // 사이드바 항목
+    const item = document.createElement('div');
+    item.className = 'event-item';
+    item.innerHTML = `
+      <div class="ev-top">
+        <span class="ev-type">${ev.type}</span>
+        <span class="ev-grade ${gradeBg[ev.grade]}">${gradeLabel[ev.grade]}</span>
+      </div>
+      <div class="ev-meta">${ev.severity} · ${ev.time}</div>
+      <div class="ev-id">${ev.id}</div>
+    `;
+    item.addEventListener('click', () => {
+      map.setView([ev.lat, ev.lng], 17);
+      marker.openPopup();
+    });
+    document.getElementById('events').appendChild(item);
+  });
+
+  // 통계 업데이트
+  document.getElementById('cnt-1').textContent = cnt[1];
+  document.getElementById('cnt-2').textContent = cnt[2];
+  document.getElementById('cnt-3').textContent = cnt[3];
+</script>
+</body>
+</html>

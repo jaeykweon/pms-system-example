@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PMS 인박스 모니터</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 32px;
+      background: #1a1d27;
+      border-bottom: 1px solid #2d3148;
+    }
+    header h1 { font-size: 1rem; font-weight: 700; }
+    header h1 span { color: #6c7aff; }
+    .nav { display: flex; gap: 6px; }
+    .nav a {
+      font-size: 0.72rem;
+      padding: 5px 12px;
+      border-radius: 6px;
+      border: 1px solid #2d3148;
+      color: #64748b;
+      text-decoration: none;
+      transition: all 0.15s;
+    }
+    .nav a:hover { color: #e2e8f0; border-color: #475569; }
+    .nav a.active { color: #a5b4fc; border-color: #6c7aff; background: #6c7aff11; }
+
+    /* ── Layout ── */
+    main { max-width: 1400px; margin: 0 auto; padding: 28px 32px; display: flex; flex-direction: column; gap: 24px; }
+    .section-title { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #64748b; margin-bottom: 12px; }
+
+    /* ── Top row ── */
+    .top-row { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: start; }
+
+    /* ── Status donut ── */
+    .panel {
+      background: #1a1d27;
+      border: 1px solid #2d3148;
+      border-radius: 12px;
+      padding: 20px 24px;
+    }
+    .panel-title { font-size: 0.82rem; font-weight: 600; color: #cbd5e1; margin-bottom: 16px; }
+
+    .donut-panel { display: flex; align-items: center; gap: 28px; }
+    .chart-wrap { position: relative; width: 160px; height: 160px; flex-shrink: 0; }
+    .chart-center {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    .chart-center .total { font-size: 2rem; font-weight: 700; }
+    .chart-center .label { font-size: 0.62rem; color: #64748b; }
+
+    .status-legend { display: flex; flex-direction: column; gap: 10px; }
+    .sl-item { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .sl-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .sl-info { flex: 1; }
+    .sl-name { font-size: 0.75rem; color: #94a3b8; }
+    .sl-count { font-size: 1.1rem; font-weight: 700; line-height: 1; }
+    .sl-bar-track { height: 4px; background: #2d3148; border-radius: 99px; margin-top: 4px; overflow: hidden; }
+    .sl-bar-fill  { height: 100%; border-radius: 99px; }
+
+    /* ── Flow diagram ── */
+    .flow-panel { flex: 1; }
+    .flow { display: flex; align-items: center; gap: 0; margin-bottom: 20px; }
+    .flow-step {
+      flex: 1;
+      text-align: center;
+      padding: 14px 8px;
+      background: #0f1117;
+      border: 1px solid #2d3148;
+      border-radius: 8px;
+      position: relative;
+    }
+    .flow-step-label { font-size: 0.65rem; color: #64748b; margin-bottom: 4px; }
+    .flow-step-val   { font-size: 1.5rem; font-weight: 700; }
+    .flow-arrow {
+      font-size: 0.9rem; color: #2d3148; flex-shrink: 0; padding: 0 4px;
+    }
+
+    /* timeline */
+    .timeline { display: flex; flex-direction: column; gap: 0; }
+    .tl-item { display: flex; gap: 12px; position: relative; }
+    .tl-item:not(:last-child)::before {
+      content: '';
+      position: absolute;
+      left: 5px;
+      top: 14px;
+      bottom: -4px;
+      width: 1px;
+      background: #2d3148;
+    }
+    .tl-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; margin-top: 3px; }
+    .tl-body { padding-bottom: 14px; flex: 1; }
+    .tl-title { font-size: 0.75rem; font-weight: 600; color: #cbd5e1; }
+    .tl-desc  { font-size: 0.68rem; color: #64748b; margin-top: 2px; line-height: 1.5; }
+
+    /* ── Alert boxes ── */
+    .alert-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+    .alert-box {
+      background: #1a1d27;
+      border: 1px solid #2d3148;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .alert-box-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid #2d3148;
+    }
+    .alert-box-title { font-size: 0.82rem; font-weight: 600; }
+    .alert-box-badge {
+      font-size: 0.65rem;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-weight: 700;
+    }
+    .badge-failed { background: #450a0a55; color: #f87171; border: 1px solid #7f1d1d; }
+    .badge-dup    { background: #2e106555; color: #c4b5fd; border: 1px solid #4c1d95; }
+    .badge-ok     { background: #05260e55; color: #4ade80; border: 1px solid #14532d; }
+
+    .failed-item, .dup-item {
+      padding: 14px 20px;
+      border-bottom: 1px solid #1e2235;
+    }
+    .failed-item:last-child, .dup-item:last-child { border-bottom: none; }
+
+    .failed-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .failed-id  { font-size: 0.72rem; font-weight: 600; font-family: monospace; color: #cbd5e1; }
+    .retry-badge {
+      font-size: 0.62rem;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #450a0a;
+      color: #f87171;
+      border: 1px solid #7f1d1d;
+    }
+    .failed-err {
+      font-size: 0.68rem;
+      color: #94a3b8;
+      background: #0f1117;
+      border: 1px solid #2d3148;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: monospace;
+      line-height: 1.5;
+      word-break: break-all;
+    }
+    .failed-meta { font-size: 0.65rem; color: #475569; margin-top: 6px; }
+
+    .dup-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .dup-id   { font-size: 0.7rem; font-family: monospace; color: #c4b5fd; }
+    .dup-key  { font-size: 0.65rem; color: #64748b; }
+    .dup-meta { font-size: 0.65rem; color: #475569; margin-top: 3px; }
+
+    /* ── Event table ── */
+    .table-panel {
+      background: #1a1d27;
+      border: 1px solid #2d3148;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .table-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid #2d3148;
+    }
+    .filter-tabs { display: flex; gap: 4px; }
+    .tab {
+      font-size: 0.68rem;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid #2d3148;
+      background: transparent;
+      color: #64748b;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+    .tab:hover { color: #e2e8f0; border-color: #475569; }
+    .tab.active { background: #6c7aff22; border-color: #6c7aff; color: #a5b4fc; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.73rem; }
+    thead th {
+      text-align: left;
+      padding: 10px 16px;
+      font-size: 0.65rem;
+      font-weight: 500;
+      color: #64748b;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid #2d3148;
+      white-space: nowrap;
+    }
+    tbody td {
+      padding: 10px 16px;
+      border-bottom: 1px solid #1e2235;
+      vertical-align: middle;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr { transition: background 0.1s; }
+    tbody tr:hover { background: #ffffff04; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.65rem;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-weight: 600;
+    }
+    .pill-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+    .pill-processed  { background: #05260e55; color: #4ade80;  border: 1px solid #14532d; }
+    .pill-pending    { background: #1e293b;   color: #94a3b8;  border: 1px solid #334155; }
+    .pill-processing { background: #1e3a5f55; color: #60a5fa;  border: 1px solid #1e40af; }
+    .pill-failed     { background: #450a0a55; color: #f87171;  border: 1px solid #7f1d1d; }
+
+    .mono { font-family: monospace; font-size: 0.65rem; color: #64748b; }
+    .payload-cell { max-width: 320px; }
+    .payload-text {
+      font-family: monospace;
+      font-size: 0.62rem;
+      color: #475569;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 300px;
+    }
+
+    ::-webkit-scrollbar { width: 3px; height: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2d3148; border-radius: 2px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>PMS <span>인박스 모니터</span></h1>
+  <nav class="nav">
+    <a href="dashboard.html">대시보드</a>
+    <a href="map.html">지도</a>
+    <a href="inbox-monitor.html" class="active">인박스 모니터</a>
+    <a href="inspection-events.html">탐측 이벤트</a>
+    <a href="pci-trend.html">PCI 트렌드</a>
+    <a href="maintenance.html">유지보수</a>
+    <a href="alerts.html">알림 센터</a>
+    <a href="devices.html">디바이스</a>
+  </nav>
+</header>
+
+<main>
+
+  <!-- Top row: 도넛 + 상태 흐름 -->
+  <div class="top-row">
+
+    <!-- 상태 분포 도넛 -->
+    <div class="panel">
+      <p class="panel-title">인박스 상태 분포</p>
+      <div class="donut-panel">
+        <div class="chart-wrap">
+          <canvas id="statusChart"></canvas>
+          <div class="chart-center">
+            <span class="total">11</span>
+            <span class="label">총 메시지</span>
+          </div>
+        </div>
+        <div class="status-legend">
+          <div class="sl-item" onclick="filterTable('PROCESSED')">
+            <div class="sl-dot" style="background:#22c55e"></div>
+            <div class="sl-info">
+              <div class="sl-name">PROCESSED</div>
+              <div class="sl-count" style="color:#4ade80">8</div>
+              <div class="sl-bar-track"><div class="sl-bar-fill" style="width:72.7%;background:#22c55e"></div></div>
+            </div>
+          </div>
+          <div class="sl-item" onclick="filterTable('PENDING')">
+            <div class="sl-dot" style="background:#475569"></div>
+            <div class="sl-info">
+              <div class="sl-name">PENDING</div>
+              <div class="sl-count" style="color:#94a3b8">1</div>
+              <div class="sl-bar-track"><div class="sl-bar-fill" style="width:9.1%;background:#475569"></div></div>
+            </div>
+          </div>
+          <div class="sl-item" onclick="filterTable('PROCESSING')">
+            <div class="sl-dot" style="background:#3b82f6"></div>
+            <div class="sl-info">
+              <div class="sl-name">PROCESSING</div>
+              <div class="sl-count" style="color:#60a5fa">1</div>
+              <div class="sl-bar-track"><div class="sl-bar-fill" style="width:9.1%;background:#3b82f6"></div></div>
+            </div>
+          </div>
+          <div class="sl-item" onclick="filterTable('FAILED')">
+            <div class="sl-dot" style="background:#ef4444"></div>
+            <div class="sl-info">
+              <div class="sl-name">FAILED</div>
+              <div class="sl-count" style="color:#f87171">1</div>
+              <div class="sl-bar-track"><div class="sl-bar-fill" style="width:9.1%;background:#ef4444"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 상태 전이 흐름 + 인박스 패턴 설명 -->
+    <div class="panel flow-panel">
+      <p class="panel-title">처리 흐름 (인박스 패턴)</p>
+      <div class="flow">
+        <div class="flow-step">
+          <div class="flow-step-label">Kafka 수신</div>
+          <div class="flow-step-val" style="color:#a5b4fc">11</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="flow-step-label">PENDING</div>
+          <div class="flow-step-val" style="color:#94a3b8">1</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="flow-step-label">PROCESSING</div>
+          <div class="flow-step-val" style="color:#60a5fa">1</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="flow-step-label">PROCESSED</div>
+          <div class="flow-step-val" style="color:#4ade80">8</div>
+        </div>
+        <div class="flow-arrow" style="color:#ef4444">↘</div>
+        <div class="flow-step" style="border-color:#7f1d1d">
+          <div class="flow-step-label" style="color:#f87171">FAILED</div>
+          <div class="flow-step-val" style="color:#f87171">1</div>
+        </div>
+      </div>
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-dot" style="background:#a5b4fc"></div>
+          <div class="tl-body">
+            <div class="tl-title">Kafka 메시지 수신 → 즉시 INSERT</div>
+            <div class="tl-desc">Consumer가 메시지를 받는 즉시 inbox_events에 저장. <code style="color:#a5b4fc">idempotency_key</code> UNIQUE 제약으로 중복 수신 차단.</div>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot" style="background:#60a5fa"></div>
+          <div class="tl-body">
+            <div class="tl-title">PENDING → PROCESSING (분산 중복 처리 방지)</div>
+            <div class="tl-desc">별도 처리기가 PENDING 레코드를 폴링. PROCESSING으로 전환 후 점유하여 다중 인스턴스 환경에서 동일 레코드 중복 처리 방지.</div>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot" style="background:#4ade80"></div>
+          <div class="tl-body">
+            <div class="tl-title">PROCESSING → PROCESSED (도메인 로직 완료)</div>
+            <div class="tl-desc">inspection_events 생성, 알림 발송 등 도메인 로직 완료 후 PROCESSED로 전환.</div>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot" style="background:#ef4444"></div>
+          <div class="tl-body">
+            <div class="tl-title">PROCESSING → FAILED (retry_count 초과)</div>
+            <div class="tl-desc">처리 실패 시 retry_count 증가. 임계값 초과 시 FAILED 처리 후 DLQ(Dead Letter Queue) 이관 고려.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alert boxes: FAILED 상세 + DUPLICATED 탐측 -->
+  <div class="alert-row">
+
+    <!-- FAILED 이벤트 -->
+    <div class="alert-box">
+      <div class="alert-box-header">
+        <span class="alert-box-title">FAILED 이벤트</span>
+        <span class="alert-box-badge badge-failed">재시도 대상 1건</span>
+      </div>
+      <div class="failed-item">
+        <div class="failed-top">
+          <span class="failed-id">inbox-011</span>
+          <span class="retry-badge">retry 3/3</span>
+        </div>
+        <div class="failed-err">Road segment mapping failed: no segment found within 100m of given coordinates</div>
+        <div class="failed-meta">
+          토픽: inspection-events · 파티션: 1 · 오프셋: 503<br>
+          탐측 시각: 2026-03-04 22:00 · 수신: 2026-03-04 22:00<br>
+          조치: GPS 좌표 (37.47, 127.27) 기준 반경 확장 또는 수동 구간 매핑 필요
+        </div>
+      </div>
+    </div>
+
+    <!-- DUPLICATED 탐측 이벤트 -->
+    <div class="alert-box">
+      <div class="alert-box-header">
+        <span class="alert-box-title">DUPLICATED 탐측 이벤트</span>
+        <span class="alert-box-badge badge-dup">중복 감지 1건</span>
+      </div>
+      <div class="dup-item">
+        <div class="dup-row">
+          <span class="dup-id">insp-008</span>
+          <span class="alert-box-badge badge-dup">DUPLICATED</span>
+        </div>
+        <div class="dup-key mono" style="margin-top:4px">idempotency_key: e1000000-0000-0000-0000-000000000008</div>
+        <div class="dup-meta">
+          원본: insp-001 (2026-03-01 09:10) · 중복 수신: 2026-03-05 07:55<br>
+          결함: POTHOLE · GRADE_1 · 경부고속도로 오산-천안 구간<br>
+          <span style="color:#c4b5fd">멱등키로 중복 차단 — 도메인 로직 미실행</span>
+        </div>
+      </div>
+      <div class="dup-item" style="background:#05260e11;border-top:1px solid #14532d33">
+        <div class="dup-row">
+          <span style="font-size:0.7rem;color:#4ade80;font-weight:600">✓ 정상 처리된 원본</span>
+          <span class="alert-box-badge badge-ok">PROCESSED</span>
+        </div>
+        <div class="dup-meta" style="margin-top:4px">
+          insp-001 · 2026-03-01 09:10 · 경부고속도로 오산-천안<br>
+          alert-001 URGENT RESOLVED · maintenance-001 RECONSTRUCTION COMPLETED
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 전체 인박스 이벤트 테이블 -->
+  <div class="table-panel">
+    <div class="table-header">
+      <p class="panel-title" style="margin-bottom:0">전체 인박스 이벤트</p>
+      <div class="filter-tabs">
+        <button class="tab active" onclick="filterTable('ALL')">전체 (11)</button>
+        <button class="tab" onclick="filterTable('PENDING')">PENDING (1)</button>
+        <button class="tab" onclick="filterTable('PROCESSING')">PROCESSING (1)</button>
+        <button class="tab" onclick="filterTable('PROCESSED')">PROCESSED (8)</button>
+        <button class="tab" onclick="filterTable('FAILED')">FAILED (1)</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>상태</th>
+            <th>idempotency_key</th>
+            <th>토픽</th>
+            <th>파티션</th>
+            <th>오프셋</th>
+            <th>retry</th>
+            <th>처리 시각</th>
+            <th>페이로드 요약</th>
+          </tr>
+        </thead>
+        <tbody id="inbox-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ── Data ──────────────────────────────────────────────────────────
+const inboxEvents = [
+  { num:'001', status:'PROCESSED', key:'e1000000-…-0001', topic:'inspection-events', partition:0, offset:1001, retry:0, processed_at:'2026-03-01 09:10:05', payload:'{"device_code":"DEV-SEOUL-001","defect_type":"POTHOLE","grade":"GRADE_1","confidence":0.9721}' },
+  { num:'002', status:'PROCESSED', key:'e1000000-…-0002', topic:'inspection-events', partition:0, offset:1002, retry:0, processed_at:'2026-03-01 10:20:04', payload:'{"device_code":"DEV-SEOUL-001","defect_type":"CRACK","grade":"GRADE_2","confidence":0.8134}' },
+  { num:'003', status:'PROCESSED', key:'e1000000-…-0003', topic:'inspection-events', partition:1, offset:501,  retry:0, processed_at:'2026-03-01 11:05:06', payload:'{"device_code":"DEV-SEOUL-001","defect_type":"SUBSIDENCE","grade":"GRADE_3","confidence":0.6580}' },
+  { num:'004', status:'PROCESSED', key:'e1000000-…-0004', topic:'inspection-events', partition:0, offset:1003, retry:0, processed_at:'2026-03-02 08:45:03', payload:'{"device_code":"DEV-SEOUL-001","defect_type":null,"grade":null,"confidence":0.9900}' },
+  { num:'005', status:'PROCESSED', key:'e1000000-…-0005', topic:'inspection-events', partition:0, offset:1004, retry:0, processed_at:'2026-03-03 14:30:08', payload:'{"device_code":"DEV-SEOUL-001","defect_type":"RUTTING","grade":"GRADE_1","confidence":0.8857}' },
+  { num:'006', status:'PROCESSED', key:'e1000000-…-0006', topic:'inspection-events', partition:1, offset:502,  retry:0, processed_at:'2026-03-04 09:00:05', payload:'{"device_code":"DEV-SEOUL-001","defect_type":"RAVELING","grade":"GRADE_2","confidence":0.7423}' },
+  { num:'007', status:'PROCESSED', key:'e1000000-…-0007', topic:'inspection-events', partition:0, offset:1005, retry:0, processed_at:'2026-03-04 16:00:07', payload:'{"device_code":"DEV-SEOUL-001","defect_type":"OTHER","grade":"GRADE_3","confidence":0.5210}' },
+  { num:'008', status:'PROCESSED', key:'e1000000-…-0008', topic:'inspection-events', partition:0, offset:1006, retry:0, processed_at:'2026-03-05 07:55:04', payload:'{"device_code":"DEV-SEOUL-001","defect_type":"POTHOLE","grade":"GRADE_1","confidence":0.9721}' },
+  { num:'009', status:'PENDING',   key:'e1000000-…-0009', topic:'inspection-events', partition:2, offset:201,  retry:0, processed_at:'-', payload:'{"device_code":"DEV-SEOUL-001","defect_type":"CRACK","grade":"GRADE_2","confidence":0.7900}' },
+  { num:'010', status:'PROCESSING',key:'e1000000-…-0010', topic:'inspection-events', partition:2, offset:202,  retry:0, processed_at:'-', payload:'{"device_code":"DEV-SEOUL-001","defect_type":"CRACK","grade":"GRADE_1","confidence":0.9100}' },
+  { num:'011', status:'FAILED',    key:'e1000000-…-0011', topic:'inspection-events', partition:1, offset:503,  retry:3, processed_at:'-', payload:'{"device_code":"DEV-SEOUL-001","defect_type":"CRACK","grade":"GRADE_1","confidence":0.8800}' },
+];
+
+const PILL = {
+  PROCESSED:  'pill-processed',
+  PENDING:    'pill-pending',
+  PROCESSING: 'pill-processing',
+  FAILED:     'pill-failed',
+};
+const DOT_COLOR = {
+  PROCESSED: '#22c55e', PENDING: '#475569', PROCESSING: '#3b82f6', FAILED: '#ef4444',
+};
+
+// ── Table render ─────────────────────────────────────────────────
+let currentFilter = 'ALL';
+
+function filterTable(status) {
+  currentFilter = status;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => {
+    if (t.textContent.startsWith(status === 'ALL' ? '전체' : status)) t.classList.add('active');
+  });
+  renderTable();
+}
+
+function renderTable() {
+  const tbody = document.getElementById('inbox-tbody');
+  const filtered = currentFilter === 'ALL'
+    ? inboxEvents
+    : inboxEvents.filter(e => e.status === currentFilter);
+
+  tbody.innerHTML = filtered.map(e => `
+    <tr>
+      <td class="mono">inbox-${e.num}</td>
+      <td>
+        <span class="status-pill ${PILL[e.status]}">
+          <span class="pill-dot" style="background:${DOT_COLOR[e.status]}"></span>
+          ${e.status}
+        </span>
+      </td>
+      <td class="mono">${e.key}</td>
+      <td style="color:#94a3b8">${e.topic}</td>
+      <td class="mono" style="text-align:center">${e.partition}</td>
+      <td class="mono" style="text-align:center">${e.offset}</td>
+      <td style="text-align:center;color:${e.retry > 0 ? '#f87171' : '#475569'};font-weight:${e.retry > 0 ? 700 : 400}">${e.retry}</td>
+      <td class="mono">${e.processed_at}</td>
+      <td class="payload-cell"><div class="payload-text">${e.payload}</div></td>
+    </tr>
+  `).join('');
+}
+
+// ── Donut chart ───────────────────────────────────────────────────
+new Chart(document.getElementById('statusChart').getContext('2d'), {
+  type: 'doughnut',
+  data: {
+    labels: ['PROCESSED', 'PENDING', 'PROCESSING', 'FAILED'],
+    datasets: [{
+      data: [8, 1, 1, 1],
+      backgroundColor: ['#22c55e', '#475569', '#3b82f6', '#ef4444'],
+      borderColor: '#1a1d27',
+      borderWidth: 3,
+      hoverOffset: 5,
+    }]
+  },
+  options: {
+    cutout: '70%',
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw}건` } },
+    },
+  }
+});
+
+// ── Init ─────────────────────────────────────────────────────────
+renderTable();
+</script>
+</body>
+</html>

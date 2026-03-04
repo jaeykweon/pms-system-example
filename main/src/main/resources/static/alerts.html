@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PMS 알림 센터</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f1117; color: #e2e8f0; min-height: 100vh; }
+
+    /* ── Header ── */
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 32px; background: #1a1d27; border-bottom: 1px solid #2d3148;
+    }
+    header h1 { font-size: 1rem; font-weight: 700; }
+    header h1 span { color: #6c7aff; }
+    .nav { display: flex; gap: 6px; }
+    .nav a {
+      font-size: 0.72rem; padding: 5px 12px; border-radius: 6px;
+      border: 1px solid #2d3148; color: #64748b; text-decoration: none; transition: all 0.15s;
+    }
+    .nav a:hover { color: #e2e8f0; border-color: #475569; }
+    .nav a.active { color: #a5b4fc; border-color: #6c7aff; background: #6c7aff11; }
+
+    /* ── Layout ── */
+    main { max-width: 1400px; margin: 0 auto; padding: 28px 32px; display: flex; flex-direction: column; gap: 24px; }
+    .section-title { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #64748b; margin-bottom: 12px; }
+
+    /* ── KPI ── */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .kpi-card {
+      background: #1a1d27; border: 1px solid #2d3148; border-radius: 10px;
+      padding: 16px 18px; position: relative; overflow: hidden;
+    }
+    .kpi-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0;
+      height: 3px; border-radius: 10px 10px 0 0;
+    }
+    .kpi-card.red::before    { background: #ef4444; }
+    .kpi-card.amber::before  { background: #f59e0b; }
+    .kpi-card.blue::before   { background: #3b82f6; }
+    .kpi-card.purple::before { background: #8b5cf6; }
+    .kpi-label { font-size: 0.65rem; color: #64748b; margin-bottom: 5px; }
+    .kpi-value { font-size: 1.8rem; font-weight: 700; line-height: 1; }
+    .kpi-card.red    .kpi-value { color: #f87171; }
+    .kpi-card.amber  .kpi-value { color: #fbbf24; }
+    .kpi-card.blue   .kpi-value { color: #60a5fa; }
+    .kpi-card.purple .kpi-value { color: #c4b5fd; }
+    .kpi-sub { font-size: 0.62rem; color: #475569; margin-top: 4px; }
+
+    /* ── Filter / Tab bar ── */
+    .tab-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #1a1d27; border: 1px solid #2d3148; border-radius: 10px;
+      padding: 10px 16px; gap: 16px; flex-wrap: wrap;
+    }
+    .tabs { display: flex; gap: 4px; }
+    .tab {
+      font-size: 0.72rem; padding: 6px 14px; border-radius: 7px;
+      border: 1px solid transparent; background: transparent; color: #64748b;
+      cursor: pointer; font-family: inherit; display: flex; align-items: center; gap: 6px;
+      transition: all 0.15s;
+    }
+    .tab:hover { color: #e2e8f0; background: #ffffff08; }
+    .tab.active { color: #e2e8f0; background: #ffffff0d; border-color: #2d3148; }
+    .tab-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .tab-count {
+      font-size: 0.6rem; padding: 1px 6px; border-radius: 99px;
+      background: #2d3148; color: #64748b; font-weight: 600;
+    }
+    .tab.active .tab-count { background: #6c7aff33; color: #a5b4fc; }
+
+    .filter-group { display: flex; align-items: center; gap: 6px; }
+    .filter-label { font-size: 0.65rem; color: #475569; }
+    .chip {
+      font-size: 0.67rem; padding: 4px 10px; border-radius: 99px;
+      border: 1px solid #2d3148; background: transparent; color: #64748b;
+      cursor: pointer; font-family: inherit; transition: all 0.15s;
+    }
+    .chip:hover { color: #e2e8f0; border-color: #475569; }
+    .chip.active { background: #6c7aff22; border-color: #6c7aff; color: #a5b4fc; }
+
+    /* ── Body: unresolved + list ── */
+    .body-row { display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start; }
+
+    /* ── Urgent panel ── */
+    .urgent-panel {
+      background: #1a1d27; border: 1px solid #7f1d1d; border-radius: 12px; overflow: hidden;
+    }
+    .urgent-panel-header {
+      display: flex; align-items: center; gap: 8px;
+      padding: 12px 16px; background: #450a0a33; border-bottom: 1px solid #7f1d1d;
+    }
+    .urgent-blink {
+      width: 8px; height: 8px; border-radius: 50%; background: #ef4444;
+      animation: blink 1.2s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+    .urgent-panel-title { font-size: 0.75rem; font-weight: 700; color: #f87171; }
+    .urgent-list { display: flex; flex-direction: column; }
+    .urgent-item {
+      padding: 14px 16px; border-bottom: 1px solid #2d1515;
+      cursor: pointer; transition: background 0.1s;
+    }
+    .urgent-item:last-child { border-bottom: none; }
+    .urgent-item:hover { background: #ef444408; }
+    .urgent-item-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .urgent-item-title { font-size: 0.75rem; font-weight: 600; color: #fca5a5; }
+    .urgent-item-meta  { font-size: 0.65rem; color: #64748b; }
+    .urgent-item-time  { font-size: 0.62rem; color: #7f1d1d; }
+
+    /* ── Alert list ── */
+    .alert-list-panel {
+      background: #1a1d27; border: 1px solid #2d3148; border-radius: 12px; overflow: hidden;
+    }
+    .alert-list-toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 20px; border-bottom: 1px solid #2d3148;
+    }
+    .result-count { font-size: 0.72rem; color: #64748b; }
+    .result-count strong { color: #e2e8f0; }
+
+    .alert-list { display: flex; flex-direction: column; }
+    .alert-item {
+      display: flex; align-items: stretch; gap: 0;
+      border-bottom: 1px solid #1e2235; cursor: pointer; transition: background 0.1s;
+    }
+    .alert-item:last-child { border-bottom: none; }
+    .alert-item:hover { background: #ffffff04; }
+    .alert-item.selected { background: #6c7aff08; }
+
+    .alert-type-bar { width: 3px; flex-shrink: 0; }
+    .alert-item-body { flex: 1; padding: 12px 16px; display: flex; align-items: center; gap: 14px; }
+
+    .alert-icon { font-size: 1.1rem; flex-shrink: 0; width: 28px; text-align: center; }
+
+    .alert-main { flex: 1; min-width: 0; }
+    .alert-title-row { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; flex-wrap: wrap; }
+    .alert-title  { font-size: 0.78rem; font-weight: 600; }
+    .alert-meta   { font-size: 0.67rem; color: #64748b; }
+    .alert-link   { font-size: 0.62rem; color: #475569; margin-top: 2px; font-family: monospace; }
+
+    .alert-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+    .alert-time  { font-size: 0.62rem; color: #475569; white-space: nowrap; }
+
+    /* ── Badges ── */
+    .type-badge {
+      font-size: 0.6rem; font-weight: 700; padding: 2px 7px; border-radius: 99px; white-space: nowrap;
+    }
+    .tb-urgent      { background: #450a0a55; color: #f87171;  border: 1px solid #7f1d1d; }
+    .tb-monitoring  { background: #1e3a5f55; color: #60a5fa;  border: 1px solid #1e40af; }
+    .tb-need-judge  { background: #45200355; color: #fbbf24;  border: 1px solid #78350f; }
+    .tb-other       { background: #2e106555; color: #c4b5fd;  border: 1px solid #4c1d95; }
+
+    .status-badge {
+      font-size: 0.6rem; font-weight: 600; padding: 2px 7px; border-radius: 99px; white-space: nowrap;
+    }
+    .sb-pending      { background: #1e293b;   color: #64748b;  border: 1px solid #334155; }
+    .sb-sent         { background: #1e3a5f55; color: #60a5fa;  border: 1px solid #1e40af; }
+    .sb-acknowledged { background: #05260e55; color: #4ade80;  border: 1px solid #14532d; }
+    .sb-resolved     { background: #1e2235;   color: #475569;  border: 1px solid #2d3148; }
+
+    /* ── Drawer ── */
+    .drawer-overlay { display: none; position: fixed; inset: 0; background: #00000066; z-index: 100; }
+    .drawer-overlay.open { display: block; }
+    .drawer {
+      position: fixed; top: 0; right: 0; bottom: 0; width: 420px;
+      background: #1a1d27; border-left: 1px solid #2d3148;
+      display: flex; flex-direction: column; z-index: 101;
+      transform: translateX(100%); transition: transform 0.25s ease;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 24px; border-bottom: 1px solid #2d3148; flex-shrink: 0;
+    }
+    .drawer-title { font-size: 0.9rem; font-weight: 700; }
+    .drawer-close {
+      width: 28px; height: 28px; border-radius: 6px; border: 1px solid #2d3148;
+      background: transparent; color: #64748b; cursor: pointer; font-size: 1rem;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .drawer-close:hover { color: #e2e8f0; border-color: #475569; }
+    .drawer-body { flex: 1; overflow-y: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 20px; }
+
+    .detail-section { display: flex; flex-direction: column; gap: 10px; }
+    .detail-section-title {
+      font-size: 0.62rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+      color: #475569; padding-bottom: 6px; border-bottom: 1px solid #2d3148;
+    }
+    .detail-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .detail-key { font-size: 0.72rem; color: #64748b; flex-shrink: 0; }
+    .detail-val { font-size: 0.72rem; color: #cbd5e1; text-align: right; }
+    .mono { font-family: monospace; font-size: 0.65rem; color: #475569; }
+
+    /* ── Flow: 탐측 → 알림 → 유지보수 ── */
+    .flow-chain { display: flex; flex-direction: column; gap: 6px; }
+    .flow-node {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 8px; border: 1px solid #2d3148;
+      background: #0f1117; font-size: 0.72rem;
+    }
+    .flow-node-icon { font-size: 1rem; flex-shrink: 0; }
+    .flow-node-body { flex: 1; min-width: 0; }
+    .flow-node-title { font-weight: 600; color: #cbd5e1; }
+    .flow-node-sub   { font-size: 0.62rem; color: #64748b; margin-top: 1px; }
+    .flow-arrow { text-align: center; font-size: 0.7rem; color: #334155; }
+
+    /* ── Status timeline ── */
+    .stl { display: flex; flex-direction: column; }
+    .stl-item { display: flex; gap: 12px; position: relative; }
+    .stl-item:not(:last-child)::before {
+      content: ''; position: absolute; left: 5px; top: 14px; bottom: -4px;
+      width: 1px; background: #2d3148;
+    }
+    .stl-dot  { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; }
+    .stl-body { padding-bottom: 14px; flex: 1; }
+    .stl-label { font-size: 0.72rem; font-weight: 600; }
+    .stl-time  { font-size: 0.65rem; color: #64748b; margin-top: 1px; }
+
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2d3148; border-radius: 2px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>PMS <span>알림 센터</span></h1>
+  <nav class="nav">
+    <a href="dashboard.html">대시보드</a>
+    <a href="map.html">지도</a>
+    <a href="inbox-monitor.html">인박스 모니터</a>
+    <a href="inspection-events.html">탐측 이벤트</a>
+    <a href="pci-trend.html">PCI 트렌드</a>
+    <a href="maintenance.html">유지보수</a>
+    <a href="alerts.html" class="active">알림 센터</a>
+    <a href="devices.html">디바이스</a>
+  </nav>
+</header>
+
+<main>
+
+  <!-- KPI -->
+  <div>
+    <p class="section-title">알림 현황</p>
+    <div class="kpi-grid">
+      <div class="kpi-card red">
+        <p class="kpi-label">미확인 긴급 (URGENT · SENT)</p>
+        <p class="kpi-value" id="kpi-urgent-sent">0</p>
+        <p class="kpi-sub">즉각 확인 필요</p>
+      </div>
+      <div class="kpi-card amber">
+        <p class="kpi-label">발송 대기 (PENDING)</p>
+        <p class="kpi-value" id="kpi-pending">0</p>
+        <p class="kpi-sub">아직 발송되지 않음</p>
+      </div>
+      <div class="kpi-card blue">
+        <p class="kpi-label">발송 완료 · 미확인 (SENT)</p>
+        <p class="kpi-value" id="kpi-sent">0</p>
+        <p class="kpi-sub">담당자 확인 대기 중</p>
+      </div>
+      <div class="kpi-card purple">
+        <p class="kpi-label">처리 완료 (ACKNOWLEDGED + RESOLVED)</p>
+        <p class="kpi-value" id="kpi-done">0</p>
+        <p class="kpi-sub">확인 또는 해결됨</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab + Filter -->
+  <div class="tab-bar">
+    <div class="tabs">
+      <button class="tab active" data-tab="ALL">
+        <span class="tab-dot" style="background:#6c7aff"></span>
+        전체 <span class="tab-count" id="tc-all">0</span>
+      </button>
+      <button class="tab" data-tab="URGENT">
+        <span class="tab-dot" style="background:#ef4444"></span>
+        URGENT <span class="tab-count" id="tc-urgent">0</span>
+      </button>
+      <button class="tab" data-tab="MONITORING">
+        <span class="tab-dot" style="background:#3b82f6"></span>
+        MONITORING <span class="tab-count" id="tc-monitoring">0</span>
+      </button>
+      <button class="tab" data-tab="NEED_JUDGEMENT">
+        <span class="tab-dot" style="background:#f59e0b"></span>
+        NEED_JUDGEMENT <span class="tab-count" id="tc-need">0</span>
+      </button>
+      <button class="tab" data-tab="OTHER">
+        <span class="tab-dot" style="background:#8b5cf6"></span>
+        OTHER <span class="tab-count" id="tc-other">0</span>
+      </button>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">상태</span>
+      <button class="chip active" data-filter="status" data-val="ALL">전체</button>
+      <button class="chip" data-filter="status" data-val="PENDING">PENDING</button>
+      <button class="chip" data-filter="status" data-val="SENT">SENT</button>
+      <button class="chip" data-filter="status" data-val="ACKNOWLEDGED">ACKNOWLEDGED</button>
+      <button class="chip" data-filter="status" data-val="RESOLVED">RESOLVED</button>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="body-row">
+
+    <!-- 미확인 긴급 알림 패널 -->
+    <div>
+      <p class="section-title">미확인 긴급 알림</p>
+      <div class="urgent-panel">
+        <div class="urgent-panel-header">
+          <div class="urgent-blink"></div>
+          <span class="urgent-panel-title">즉각 조치 필요</span>
+        </div>
+        <div class="urgent-list" id="urgent-list"></div>
+      </div>
+    </div>
+
+    <!-- 전체 알림 목록 -->
+    <div>
+      <p class="section-title">알림 목록</p>
+      <div class="alert-list-panel">
+        <div class="alert-list-toolbar">
+          <span class="result-count"><strong id="result-count">0</strong>건 표시 중</span>
+          <span style="font-size:0.65rem;color:#475569">행 클릭 시 상세 · 연결 흐름 표시</span>
+        </div>
+        <div class="alert-list" id="alert-list"></div>
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<!-- Drawer -->
+<div class="drawer-overlay" id="overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-header">
+    <span class="drawer-title" id="drawer-title">알림 상세</span>
+    <button class="drawer-close" onclick="closeDrawer()">✕</button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+</div>
+
+<script>
+// ── Data (alerts data.sql 기준) ───────────────────────────────────
+const alerts = [
+  {
+    id: 'alert-001',
+    inspection_event_id: 'insp-001',
+    type: 'URGENT',
+    status: 'RESOLVED',
+    sent_at:        '2026-03-01 09:10:10',
+    acknowledged_at:'2026-03-01 09:12:00',
+    created_at:     '2026-03-01 09:10:05',
+    // 연결 정보
+    defect: 'POTHOLE', grade: 'GRADE_1', segment: '경부고속도로 오산-천안 구간',
+    maintenance_id: 'maint-001', maintenance_type: '전면 재시공', maintenance_status: 'COMPLETED',
+  },
+  {
+    id: 'alert-002',
+    inspection_event_id: 'insp-002',
+    type: 'MONITORING',
+    status: 'ACKNOWLEDGED',
+    sent_at:        '2026-03-01 10:20:10',
+    acknowledged_at:'2026-03-01 10:35:00',
+    created_at:     '2026-03-01 10:20:05',
+    defect: 'CRACK', grade: 'GRADE_2', segment: '1번 국도 수원-안양 구간',
+    maintenance_id: 'maint-002', maintenance_type: '균열 실링', maintenance_status: 'IN_PROGRESS',
+  },
+  {
+    id: 'alert-003',
+    inspection_event_id: 'insp-003',
+    type: 'NEED_JUDGEMENT',
+    status: 'SENT',
+    sent_at:        '2026-03-01 11:05:10',
+    acknowledged_at: null,
+    created_at:     '2026-03-01 11:05:06',
+    defect: 'SUBSIDENCE', grade: 'GRADE_3', segment: '지방도 317호선 광주 1구간',
+    maintenance_id: 'maint-003', maintenance_type: '패칭', maintenance_status: 'SCHEDULED',
+  },
+  {
+    id: 'alert-004',
+    inspection_event_id: 'insp-005',
+    type: 'URGENT',
+    status: 'SENT',
+    sent_at:        '2026-03-03 14:30:10',
+    acknowledged_at: null,
+    created_at:     '2026-03-03 14:30:05',
+    defect: 'RUTTING', grade: 'GRADE_1', segment: '경부고속도로 오산-천안 구간',
+    maintenance_id: 'maint-004', maintenance_type: '재포장', maintenance_status: 'CANCELLED',
+  },
+  {
+    id: 'alert-005',
+    inspection_event_id: 'insp-006',
+    type: 'MONITORING',
+    status: 'PENDING',
+    sent_at: null,
+    acknowledged_at: null,
+    created_at: '2026-03-04 09:00:05',
+    defect: 'RAVELING', grade: 'GRADE_2', segment: '1번 국도 수원-안양 구간',
+    maintenance_id: 'maint-006', maintenance_type: '패칭', maintenance_status: 'FAILED',
+  },
+  {
+    id: 'alert-006',
+    inspection_event_id: 'insp-007',
+    type: 'NEED_JUDGEMENT',
+    status: 'PENDING',
+    sent_at: null,
+    acknowledged_at: null,
+    created_at: '2026-03-04 16:00:05',
+    defect: 'OTHER', grade: 'GRADE_3', segment: '지방도 317호선 광주 1구간',
+    maintenance_id: null, maintenance_type: null, maintenance_status: null,
+  },
+  {
+    id: 'alert-007',
+    inspection_event_id: 'insp-007',
+    type: 'OTHER',
+    status: 'ACKNOWLEDGED',
+    sent_at:        '2026-03-04 16:00:30',
+    acknowledged_at:'2026-03-04 16:10:00',
+    created_at:     '2026-03-04 16:00:20',
+    defect: 'OTHER', grade: 'GRADE_3', segment: '지방도 317호선 광주 1구간',
+    maintenance_id: null, maintenance_type: null, maintenance_status: null,
+  },
+];
+
+// ── Config ────────────────────────────────────────────────────────
+const TYPE_ICON = { URGENT: '🚨', MONITORING: '👁', NEED_JUDGEMENT: '🔍', OTHER: '📋' };
+const TYPE_LABEL = { URGENT: 'URGENT', MONITORING: 'MONITORING', NEED_JUDGEMENT: 'NEED_JUDGEMENT', OTHER: 'OTHER' };
+const TYPE_COLOR = { URGENT: '#ef4444', MONITORING: '#3b82f6', NEED_JUDGEMENT: '#f59e0b', OTHER: '#8b5cf6' };
+const TYPE_BADGE_CLASS = { URGENT: 'tb-urgent', MONITORING: 'tb-monitoring', NEED_JUDGEMENT: 'tb-need-judge', OTHER: 'tb-other' };
+const STATUS_BADGE_CLASS = { PENDING: 'sb-pending', SENT: 'sb-sent', ACKNOWLEDGED: 'sb-acknowledged', RESOLVED: 'sb-resolved' };
+const STATUS_DOT = { PENDING: '#475569', SENT: '#3b82f6', ACKNOWLEDGED: '#22c55e', RESOLVED: '#334155' };
+const STATUS_LABEL = { PENDING: '발송 대기', SENT: '발송 완료 · 미확인', ACKNOWLEDGED: '확인됨', RESOLVED: '해결됨' };
+const DEFECT_LABEL = { POTHOLE: '포트홀', CRACK: '균열', SUBSIDENCE: '침하', RUTTING: '바퀴자국', RAVELING: '골재 탈리', OTHER: '기타' };
+const MAINT_STATUS_COLOR = { COMPLETED:'#22c55e', IN_PROGRESS:'#3b82f6', SCHEDULED:'#f59e0b', CANCELLED:'#64748b', FAILED:'#ef4444', PENDING:'#475569' };
+
+// ── State ─────────────────────────────────────────────────────────
+let activeTab    = 'ALL';
+let activeStatus = 'ALL';
+let selectedId   = null;
+
+// ── Filter ────────────────────────────────────────────────────────
+function getFiltered() {
+  return alerts.filter(a => {
+    if (activeTab !== 'ALL' && a.type !== activeTab) return false;
+    if (activeStatus !== 'ALL' && a.status !== activeStatus) return false;
+    return true;
+  });
+}
+
+// ── Render ────────────────────────────────────────────────────────
+function render() {
+  const filtered = getFiltered();
+
+  // KPI
+  const urgentSent = alerts.filter(a => a.type === 'URGENT' && a.status === 'SENT').length;
+  const pending    = alerts.filter(a => a.status === 'PENDING').length;
+  const sent       = alerts.filter(a => a.status === 'SENT').length;
+  const done       = alerts.filter(a => a.status === 'ACKNOWLEDGED' || a.status === 'RESOLVED').length;
+  document.getElementById('kpi-urgent-sent').textContent = urgentSent;
+  document.getElementById('kpi-pending').textContent     = pending;
+  document.getElementById('kpi-sent').textContent        = sent;
+  document.getElementById('kpi-done').textContent        = done;
+
+  // Tab counts
+  const types = ['URGENT', 'MONITORING', 'NEED_JUDGEMENT', 'OTHER'];
+  document.getElementById('tc-all').textContent = alerts.length;
+  types.forEach(t => {
+    const el = document.getElementById(`tc-${t === 'NEED_JUDGEMENT' ? 'need' : t.toLowerCase()}`);
+    if (el) el.textContent = alerts.filter(a => a.type === t).length;
+  });
+
+  // Urgent unacked panel
+  const urgentUnacked = alerts.filter(a => a.type === 'URGENT' && a.status === 'SENT');
+  const urgentList = document.getElementById('urgent-list');
+  if (urgentUnacked.length === 0) {
+    urgentList.innerHTML = '<div style="padding:20px 16px;text-align:center;font-size:0.72rem;color:#14532d">✓ 미확인 긴급 알림 없음</div>';
+  } else {
+    urgentList.innerHTML = urgentUnacked.map(a => `
+      <div class="urgent-item" onclick="openDrawer('${a.id}')">
+        <div class="urgent-item-top">
+          <span class="urgent-item-title">${DEFECT_LABEL[a.defect] || a.defect}</span>
+          <span class="urgent-item-time">${a.sent_at}</span>
+        </div>
+        <p class="urgent-item-meta">${a.segment}</p>
+        <p class="urgent-item-meta mono" style="margin-top:2px">${a.inspection_event_id}</p>
+      </div>
+    `).join('');
+  }
+
+  // Alert list
+  document.getElementById('result-count').textContent = filtered.length;
+  const listEl = document.getElementById('alert-list');
+  if (filtered.length === 0) {
+    listEl.innerHTML = '<div style="padding:32px;text-align:center;font-size:0.75rem;color:#334155">표시할 알림이 없습니다</div>';
+    return;
+  }
+
+  // Sort: PENDING first, then SENT, then ACKNOWLEDGED, then RESOLVED
+  const statusOrder = { PENDING: 0, SENT: 1, ACKNOWLEDGED: 2, RESOLVED: 3 };
+  const sorted = [...filtered].sort((a, b) => statusOrder[a.status] - statusOrder[b.status]);
+
+  listEl.innerHTML = sorted.map(a => `
+    <div class="alert-item ${selectedId === a.id ? 'selected' : ''}" onclick="openDrawer('${a.id}')">
+      <div class="alert-type-bar" style="background:${TYPE_COLOR[a.type]}"></div>
+      <div class="alert-item-body">
+        <div class="alert-icon">${TYPE_ICON[a.type]}</div>
+        <div class="alert-main">
+          <div class="alert-title-row">
+            <span class="alert-title">${a.segment}</span>
+            <span class="type-badge ${TYPE_BADGE_CLASS[a.type]}">${TYPE_LABEL[a.type]}</span>
+          </div>
+          <p class="alert-meta">${DEFECT_LABEL[a.defect] || '—'} · ${a.grade}</p>
+          <p class="alert-link">${a.inspection_event_id} · ${a.id}</p>
+        </div>
+        <div class="alert-right">
+          <span class="status-badge ${STATUS_BADGE_CLASS[a.status]}">${a.status}</span>
+          <span class="alert-time">${(a.sent_at || a.created_at).slice(0, 16)}</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── Drawer ────────────────────────────────────────────────────────
+function openDrawer(id) {
+  selectedId = id;
+  const a = alerts.find(x => x.id === id);
+  if (!a) return;
+
+  document.getElementById('drawer-title').textContent = `${TYPE_ICON[a.type]} ${TYPE_LABEL[a.type]} · ${a.id}`;
+
+  // status timeline
+  const steps = [
+    { key: 'PENDING',      label: '알림 생성 · 발송 대기', time: a.created_at },
+    { key: 'SENT',         label: '발송 완료',             time: a.sent_at },
+    { key: 'ACKNOWLEDGED', label: '담당자 확인',           time: a.acknowledged_at },
+    { key: 'RESOLVED',     label: '해결 완료',             time: null },
+  ];
+  const order = ['PENDING', 'SENT', 'ACKNOWLEDGED', 'RESOLVED'];
+  const curIdx = order.indexOf(a.status);
+
+  const tlHTML = steps.map((step, i) => {
+    const reached = i <= curIdx;
+    const color   = reached ? STATUS_DOT[step.key] : '#2d3148';
+    return `
+      <div class="stl-item">
+        <div class="stl-dot" style="background:${color}"></div>
+        <div class="stl-body">
+          <p class="stl-label" style="color:${reached ? '#cbd5e1' : '#475569'}">${step.label}</p>
+          <p class="stl-time">${step.time || (reached ? '완료' : '—')}</p>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // connected flow
+  const maintNode = a.maintenance_id ? `
+    <div class="flow-arrow">↓</div>
+    <div class="flow-node" style="border-color:${MAINT_STATUS_COLOR[a.maintenance_status] || '#2d3148'}22">
+      <div class="flow-node-icon">🔧</div>
+      <div class="flow-node-body">
+        <p class="flow-node-title">${a.maintenance_type}</p>
+        <p class="flow-node-sub">${a.maintenance_id} · <span style="color:${MAINT_STATUS_COLOR[a.maintenance_status]}">${a.maintenance_status}</span></p>
+      </div>
+    </div>
+  ` : `
+    <div class="flow-arrow">↓</div>
+    <div class="flow-node" style="border-style:dashed;color:#334155">
+      <div class="flow-node-icon" style="opacity:0.4">🔧</div>
+      <div class="flow-node-body">
+        <p class="flow-node-title" style="color:#475569">유지보수 미연결</p>
+        <p class="flow-node-sub">작업 계획 수립 필요</p>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('drawer-body').innerHTML = `
+
+    <div class="detail-section">
+      <p class="detail-section-title">알림 정보</p>
+      <div class="detail-row">
+        <span class="detail-key">알림 유형</span>
+        <span class="detail-val"><span class="type-badge ${TYPE_BADGE_CLASS[a.type]}">${TYPE_LABEL[a.type]}</span></span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">현재 상태</span>
+        <span class="detail-val"><span class="status-badge ${STATUS_BADGE_CLASS[a.status]}">${a.status}</span></span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">결함 유형</span>
+        <span class="detail-val">${DEFECT_LABEL[a.defect] || '—'}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">탐측 등급</span>
+        <span class="detail-val">${a.grade}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">도로 구간</span>
+        <span class="detail-val">${a.segment}</span>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <p class="detail-section-title">탐측 → 알림 → 유지보수 흐름</p>
+      <div class="flow-chain">
+        <div class="flow-node" style="border-color:#6c7aff44">
+          <div class="flow-node-icon">📡</div>
+          <div class="flow-node-body">
+            <p class="flow-node-title">${DEFECT_LABEL[a.defect] || '기타'} 탐측</p>
+            <p class="flow-node-sub">${a.inspection_event_id} · ${a.grade}</p>
+          </div>
+        </div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node" style="border-color:${TYPE_COLOR[a.type]}44">
+          <div class="flow-node-icon">${TYPE_ICON[a.type]}</div>
+          <div class="flow-node-body">
+            <p class="flow-node-title">${TYPE_LABEL[a.type]} 알림 발송</p>
+            <p class="flow-node-sub">${a.id} · <span style="color:${STATUS_DOT[a.status]}">${STATUS_LABEL[a.status]}</span></p>
+          </div>
+        </div>
+        ${maintNode}
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <p class="detail-section-title">상태 타임라인</p>
+      <div class="stl">${tlHTML}</div>
+    </div>
+
+  `;
+
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('drawer').classList.add('open');
+  render();
+}
+
+function closeDrawer() {
+  selectedId = null;
+  document.getElementById('overlay').classList.remove('open');
+  document.getElementById('drawer').classList.remove('open');
+  render();
+}
+
+// ── Event listeners ───────────────────────────────────────────────
+document.querySelectorAll('[data-tab]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-tab]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeTab = btn.dataset.tab;
+    render();
+  });
+});
+
+document.querySelectorAll('[data-filter]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-filter]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeStatus = btn.dataset.val;
+    render();
+  });
+});
+
+// ── Init ─────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>

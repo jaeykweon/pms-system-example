@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PMS 탐측 이벤트</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f1117; color: #e2e8f0; min-height: 100vh; }
+
+    /* ── Header ── */
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 32px; background: #1a1d27; border-bottom: 1px solid #2d3148;
+    }
+    header h1 { font-size: 1rem; font-weight: 700; }
+    header h1 span { color: #6c7aff; }
+    .nav { display: flex; gap: 6px; }
+    .nav a {
+      font-size: 0.72rem; padding: 5px 12px; border-radius: 6px;
+      border: 1px solid #2d3148; color: #64748b; text-decoration: none; transition: all 0.15s;
+    }
+    .nav a:hover { color: #e2e8f0; border-color: #475569; }
+    .nav a.active { color: #a5b4fc; border-color: #6c7aff; background: #6c7aff11; }
+
+    /* ── Layout ── */
+    main { max-width: 1400px; margin: 0 auto; padding: 28px 32px; display: flex; flex-direction: column; gap: 24px; }
+    .section-title { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #64748b; margin-bottom: 12px; }
+
+    /* ── KPI ── */
+    .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+    .kpi-card {
+      background: #1a1d27; border: 1px solid #2d3148; border-radius: 10px;
+      padding: 16px 18px; position: relative; overflow: hidden;
+    }
+    .kpi-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0;
+      height: 3px; border-radius: 10px 10px 0 0;
+    }
+    .kpi-card.red::before    { background: #ef4444; }
+    .kpi-card.amber::before  { background: #f59e0b; }
+    .kpi-card.blue::before   { background: #3b82f6; }
+    .kpi-card.green::before  { background: #22c55e; }
+    .kpi-card.purple::before { background: #8b5cf6; }
+    .kpi-card.gray::before   { background: #475569; }
+    .kpi-label { font-size: 0.68rem; color: #64748b; margin-bottom: 6px; }
+    .kpi-value { font-size: 1.8rem; font-weight: 700; line-height: 1; }
+    .kpi-card.red    .kpi-value { color: #f87171; }
+    .kpi-card.amber  .kpi-value { color: #fbbf24; }
+    .kpi-card.blue   .kpi-value { color: #60a5fa; }
+    .kpi-card.green  .kpi-value { color: #4ade80; }
+    .kpi-card.purple .kpi-value { color: #c4b5fd; }
+    .kpi-card.gray   .kpi-value { color: #94a3b8; }
+
+    /* ── Filter bar ── */
+    .filter-row {
+      background: #1a1d27; border: 1px solid #2d3148; border-radius: 10px;
+      padding: 14px 20px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+    }
+    .filter-group { display: flex; align-items: center; gap: 6px; }
+    .filter-group-label { font-size: 0.65rem; color: #475569; white-space: nowrap; }
+    .chip {
+      font-size: 0.68rem; padding: 4px 10px; border-radius: 99px;
+      border: 1px solid #2d3148; background: transparent; color: #64748b;
+      cursor: pointer; font-family: inherit; transition: all 0.15s;
+    }
+    .chip:hover { color: #e2e8f0; border-color: #475569; }
+    .chip.active { background: #6c7aff22; border-color: #6c7aff; color: #a5b4fc; }
+    .filter-sep { width: 1px; height: 20px; background: #2d3148; flex-shrink: 0; }
+
+    /* ── Table panel ── */
+    .table-panel { background: #1a1d27; border: 1px solid #2d3148; border-radius: 12px; overflow: hidden; }
+    .table-toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 20px; border-bottom: 1px solid #2d3148;
+    }
+    .result-count { font-size: 0.72rem; color: #64748b; }
+    .result-count strong { color: #e2e8f0; }
+
+    .sort-btn {
+      font-size: 0.65rem; padding: 4px 10px; border-radius: 6px;
+      border: 1px solid #2d3148; background: transparent; color: #64748b;
+      cursor: pointer; font-family: inherit; display: flex; align-items: center; gap: 4px;
+    }
+    .sort-btn:hover { color: #e2e8f0; border-color: #475569; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.73rem; }
+    thead th {
+      text-align: left; padding: 10px 16px;
+      font-size: 0.63rem; font-weight: 500; color: #64748b;
+      letter-spacing: 0.05em; border-bottom: 1px solid #2d3148;
+      white-space: nowrap; cursor: pointer; user-select: none;
+    }
+    thead th:hover { color: #94a3b8; }
+    thead th.sorted { color: #a5b4fc; }
+    tbody td { padding: 11px 16px; border-bottom: 1px solid #1e2235; vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr { transition: background 0.1s; cursor: pointer; }
+    tbody tr:hover { background: #ffffff05; }
+    tbody tr.selected { background: #6c7aff0a; }
+
+    /* ── Badges ── */
+    .grade-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 0.63rem; font-weight: 700; padding: 3px 8px;
+      border-radius: 99px; white-space: nowrap;
+    }
+    .grade-dot { width: 5px; height: 5px; border-radius: 50%; }
+    .g1  { background: #450a0a55; color: #f87171;  border: 1px solid #7f1d1d; }
+    .g2  { background: #45200355; color: #fbbf24;  border: 1px solid #78350f; }
+    .g3  { background: #1e3a5f55; color: #60a5fa;  border: 1px solid #1e40af; }
+    .gok { background: #05260e55; color: #4ade80;  border: 1px solid #14532d; }
+    .gdup{ background: #2e106555; color: #c4b5fd;  border: 1px solid #4c1d95; }
+
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 0.62rem; padding: 2px 7px; border-radius: 99px;
+    }
+    .pill-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+    .s-received   { background: #1e293b; color: #94a3b8; border: 1px solid #334155; }
+    .s-processing { background: #1e3a5f55; color: #60a5fa; border: 1px solid #1e40af; }
+    .s-processed  { background: #05260e55; color: #4ade80; border: 1px solid #14532d; }
+    .s-duplicated { background: #2e106555; color: #c4b5fd; border: 1px solid #4c1d95; }
+
+    .defect-tag {
+      font-size: 0.65rem; padding: 2px 7px; border-radius: 4px;
+      background: #1e2235; color: #94a3b8; border: 1px solid #2d3148;
+    }
+
+    /* ── Confidence bar ── */
+    .conf-wrap { display: flex; align-items: center; gap: 8px; }
+    .conf-bar-track { width: 64px; height: 5px; background: #2d3148; border-radius: 99px; overflow: hidden; flex-shrink: 0; }
+    .conf-bar-fill  { height: 100%; border-radius: 99px; }
+    .conf-val { font-size: 0.68rem; color: #94a3b8; white-space: nowrap; }
+
+    /* ── Delay badge ── */
+    .delay-badge {
+      font-size: 0.63rem; padding: 2px 7px; border-radius: 4px;
+    }
+    .delay-ok   { color: #4ade80; background: #05260e55; }
+    .delay-warn { color: #fbbf24; background: #45200355; }
+    .delay-high { color: #f87171; background: #450a0a55; }
+
+    .mono { font-family: monospace; font-size: 0.65rem; color: #475569; }
+
+    /* ── Detail drawer ── */
+    .drawer-overlay {
+      display: none; position: fixed; inset: 0; background: #00000066; z-index: 100;
+    }
+    .drawer-overlay.open { display: block; }
+    .drawer {
+      position: fixed; top: 0; right: 0; bottom: 0; width: 400px;
+      background: #1a1d27; border-left: 1px solid #2d3148;
+      display: flex; flex-direction: column; z-index: 101;
+      transform: translateX(100%); transition: transform 0.25s ease;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 24px; border-bottom: 1px solid #2d3148; flex-shrink: 0;
+    }
+    .drawer-title { font-size: 0.9rem; font-weight: 700; }
+    .drawer-close {
+      width: 28px; height: 28px; border-radius: 6px; border: 1px solid #2d3148;
+      background: transparent; color: #64748b; cursor: pointer; font-size: 1rem;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .drawer-close:hover { color: #e2e8f0; border-color: #475569; }
+    .drawer-body { flex: 1; overflow-y: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 20px; }
+
+    .detail-section { display: flex; flex-direction: column; gap: 10px; }
+    .detail-section-title {
+      font-size: 0.62rem; font-weight: 600; letter-spacing: 0.08em;
+      text-transform: uppercase; color: #475569; padding-bottom: 6px;
+      border-bottom: 1px solid #2d3148;
+    }
+    .detail-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .detail-key { font-size: 0.72rem; color: #64748b; flex-shrink: 0; }
+    .detail-val { font-size: 0.72rem; color: #cbd5e1; text-align: right; }
+
+    .sensor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .sensor-card {
+      background: #0f1117; border: 1px solid #2d3148; border-radius: 8px;
+      padding: 10px 12px; text-align: center;
+    }
+    .sensor-val { font-size: 1.1rem; font-weight: 700; color: #a5b4fc; }
+    .sensor-unit { font-size: 0.58rem; color: #64748b; }
+    .sensor-lbl { font-size: 0.62rem; color: #475569; margin-top: 2px; }
+
+    .image-placeholder {
+      width: 100%; height: 120px; background: #0f1117; border: 1px solid #2d3148;
+      border-radius: 8px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 6px;
+      color: #475569; font-size: 0.72rem;
+    }
+    .image-placeholder.has-image { color: #60a5fa; border-color: #1e40af; background: #1e3a5f22; }
+
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2d3148; border-radius: 2px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>PMS <span>탐측 이벤트</span></h1>
+  <nav class="nav">
+    <a href="dashboard.html">대시보드</a>
+    <a href="map.html">지도</a>
+    <a href="inbox-monitor.html">인박스 모니터</a>
+    <a href="inspection-events.html" class="active">탐측 이벤트</a>
+    <a href="pci-trend.html">PCI 트렌드</a>
+    <a href="maintenance.html">유지보수</a>
+    <a href="alerts.html">알림 센터</a>
+    <a href="devices.html">디바이스</a>
+  </nav>
+</header>
+
+<main>
+
+  <!-- KPI -->
+  <div>
+    <p class="section-title">탐측 현황</p>
+    <div class="kpi-grid">
+      <div class="kpi-card red">
+        <p class="kpi-label">GRADE_1 (즉시 조치)</p>
+        <p class="kpi-value" id="kpi-g1">0</p>
+      </div>
+      <div class="kpi-card amber">
+        <p class="kpi-label">GRADE_2 (징후 포착)</p>
+        <p class="kpi-value" id="kpi-g2">0</p>
+      </div>
+      <div class="kpi-card blue">
+        <p class="kpi-label">GRADE_3 (추가 판단)</p>
+        <p class="kpi-value" id="kpi-g3">0</p>
+      </div>
+      <div class="kpi-card green">
+        <p class="kpi-label">정상 (이상 없음)</p>
+        <p class="kpi-value" id="kpi-ok">0</p>
+      </div>
+      <div class="kpi-card purple">
+        <p class="kpi-label">DUPLICATED (중복)</p>
+        <p class="kpi-value" id="kpi-dup">0</p>
+      </div>
+      <div class="kpi-card gray">
+        <p class="kpi-label">평균 신뢰도</p>
+        <p class="kpi-value" id="kpi-conf">0%</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter bar -->
+  <div class="filter-row">
+    <div class="filter-group">
+      <span class="filter-group-label">등급</span>
+      <button class="chip active" data-filter="grade" data-val="ALL">전체</button>
+      <button class="chip" data-filter="grade" data-val="GRADE_1">GRADE_1</button>
+      <button class="chip" data-filter="grade" data-val="GRADE_2">GRADE_2</button>
+      <button class="chip" data-filter="grade" data-val="GRADE_3">GRADE_3</button>
+      <button class="chip" data-filter="grade" data-val="NORMAL">정상</button>
+    </div>
+    <div class="filter-sep"></div>
+    <div class="filter-group">
+      <span class="filter-group-label">결함 유형</span>
+      <button class="chip active" data-filter="defect" data-val="ALL">전체</button>
+      <button class="chip" data-filter="defect" data-val="POTHOLE">포트홀</button>
+      <button class="chip" data-filter="defect" data-val="CRACK">균열</button>
+      <button class="chip" data-filter="defect" data-val="SUBSIDENCE">침하</button>
+      <button class="chip" data-filter="defect" data-val="RUTTING">바퀴자국</button>
+      <button class="chip" data-filter="defect" data-val="RAVELING">골재 탈리</button>
+      <button class="chip" data-filter="defect" data-val="OTHER">기타</button>
+    </div>
+    <div class="filter-sep"></div>
+    <div class="filter-group">
+      <span class="filter-group-label">상태</span>
+      <button class="chip active" data-filter="status" data-val="ALL">전체</button>
+      <button class="chip" data-filter="status" data-val="RECEIVED">RECEIVED</button>
+      <button class="chip" data-filter="status" data-val="PROCESSING">PROCESSING</button>
+      <button class="chip" data-filter="status" data-val="PROCESSED">PROCESSED</button>
+      <button class="chip" data-filter="status" data-val="DUPLICATED">DUPLICATED</button>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-panel">
+    <div class="table-toolbar">
+      <span class="result-count"><strong id="result-count">0</strong>건 표시 중</span>
+      <span style="font-size:0.65rem;color:#475569">행 클릭 시 상세 정보 표시</span>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="sortBy('id')">ID</th>
+            <th onclick="sortBy('grade')">등급</th>
+            <th onclick="sortBy('defect')">결함 유형</th>
+            <th onclick="sortBy('confidence')">신뢰도</th>
+            <th onclick="sortBy('status')">상태</th>
+            <th onclick="sortBy('segment')">도로 구간</th>
+            <th onclick="sortBy('delay')">수신 지연</th>
+            <th onclick="sortBy('detected_at')">탐측 시각</th>
+            <th>이미지</th>
+          </tr>
+        </thead>
+        <tbody id="event-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<!-- Detail drawer -->
+<div class="drawer-overlay" id="overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-header">
+    <span class="drawer-title" id="drawer-title">상세 정보</span>
+    <button class="drawer-close" onclick="closeDrawer()">✕</button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+</div>
+
+<script>
+// ── Data (data.sql 기준) ──────────────────────────────────────────
+const events = [
+  {
+    id: 'insp-001', inbox_id: 'inbox-001',
+    grade: 'GRADE_1', defect: 'POTHOLE', confidence: 0.9721,
+    status: 'PROCESSED', segment: '경부고속도로 오산-천안', road_type: 'HIGHWAY',
+    lat: 37.12, lng: 127.02,
+    detected_at: '2026-03-01 09:10:00', received_at: '2026-03-01 09:10:01',
+    delay_sec: 1,
+    image: true,
+    sensor: { accel_x: 2.31, accel_y: 0.12, accel_z: -9.91, vibration_rms: 1.87, speed_kmh: 72 },
+  },
+  {
+    id: 'insp-002', inbox_id: 'inbox-002',
+    grade: 'GRADE_2', defect: 'CRACK', confidence: 0.8134,
+    status: 'PROCESSED', segment: '1번 국도 수원-안양', road_type: 'NATIONAL',
+    lat: 37.29, lng: 126.99,
+    detected_at: '2026-03-01 10:20:00', received_at: '2026-03-01 10:20:01',
+    delay_sec: 1,
+    image: true,
+    sensor: { accel_x: 0.45, accel_y: 0.08, accel_z: -9.81, vibration_rms: 0.43, speed_kmh: 55 },
+  },
+  {
+    id: 'insp-003', inbox_id: 'inbox-003',
+    grade: 'GRADE_3', defect: 'SUBSIDENCE', confidence: 0.6580,
+    status: 'PROCESSED', segment: '지방도 317호선 광주', road_type: 'LOCAL',
+    lat: 37.44, lng: 127.26,
+    detected_at: '2026-03-01 11:05:00', received_at: '2026-03-01 11:05:02',
+    delay_sec: 2,
+    image: false,
+    sensor: { accel_x: 0.21, accel_y: 0.05, accel_z: -9.78, vibration_rms: 0.28, speed_kmh: 40 },
+  },
+  {
+    id: 'insp-004', inbox_id: 'inbox-004',
+    grade: 'NORMAL', defect: null, confidence: 0.9900,
+    status: 'PROCESSED', segment: '강남대로 강남구', road_type: 'CITY',
+    lat: 37.50, lng: 127.028,
+    detected_at: '2026-03-02 08:45:00', received_at: '2026-03-02 08:45:01',
+    delay_sec: 1,
+    image: false,
+    sensor: { accel_x: 0.02, accel_y: 0.01, accel_z: -9.80, vibration_rms: 0.05, speed_kmh: 30 },
+  },
+  {
+    id: 'insp-005', inbox_id: 'inbox-005',
+    grade: 'GRADE_1', defect: 'RUTTING', confidence: 0.8857,
+    status: 'PROCESSING', segment: '경부고속도로 오산-천안', road_type: 'HIGHWAY',
+    lat: 37.15, lng: 127.03,
+    detected_at: '2026-03-03 14:30:00', received_at: '2026-03-03 14:30:02',
+    delay_sec: 2,
+    image: true,
+    sensor: { accel_x: 1.65, accel_y: 0.22, accel_z: -9.85, vibration_rms: 1.21, speed_kmh: 68 },
+  },
+  {
+    id: 'insp-006', inbox_id: 'inbox-006',
+    grade: 'GRADE_2', defect: 'RAVELING', confidence: 0.7423,
+    status: 'RECEIVED', segment: '1번 국도 수원-안양', road_type: 'NATIONAL',
+    lat: 37.33, lng: 126.98,
+    detected_at: '2026-03-04 09:00:00', received_at: '2026-03-04 09:00:01',
+    delay_sec: 1,
+    image: false,
+    sensor: { accel_x: 0.38, accel_y: 0.11, accel_z: -9.82, vibration_rms: 0.35, speed_kmh: 50 },
+  },
+  {
+    id: 'insp-007', inbox_id: 'inbox-007',
+    grade: 'GRADE_3', defect: 'OTHER', confidence: 0.5210,
+    status: 'RECEIVED', segment: '지방도 317호선 광주', road_type: 'LOCAL',
+    lat: 37.46, lng: 127.28,
+    detected_at: '2026-03-04 16:00:00', received_at: '2026-03-04 16:00:01',
+    delay_sec: 1,
+    image: false,
+    sensor: { accel_x: 0.15, accel_y: 0.04, accel_z: -9.79, vibration_rms: 0.19, speed_kmh: 38 },
+  },
+  {
+    id: 'insp-008', inbox_id: 'inbox-008',
+    grade: 'GRADE_1', defect: 'POTHOLE', confidence: 0.9721,
+    status: 'DUPLICATED', segment: '경부고속도로 오산-천안', road_type: 'HIGHWAY',
+    lat: 37.125, lng: 127.023,
+    detected_at: '2026-03-05 07:55:00', received_at: '2026-03-05 07:55:01',
+    delay_sec: 1,
+    image: true,
+    sensor: { accel_x: 2.31, accel_y: 0.12, accel_z: -9.91, vibration_rms: 1.87, speed_kmh: 72 },
+  },
+];
+
+// ── Config ────────────────────────────────────────────────────────
+const GRADE_LABEL  = { GRADE_1:'GRADE_1', GRADE_2:'GRADE_2', GRADE_3:'GRADE_3', NORMAL:'정상', DUPLICATED:'DUPLICATED' };
+const GRADE_CLASS  = { GRADE_1:'g1', GRADE_2:'g2', GRADE_3:'g3', NORMAL:'gok', DUPLICATED:'gdup' };
+const GRADE_DOT    = { GRADE_1:'#ef4444', GRADE_2:'#f59e0b', GRADE_3:'#3b82f6', NORMAL:'#22c55e', DUPLICATED:'#8b5cf6' };
+const DEFECT_LABEL = { POTHOLE:'포트홀', CRACK:'균열', SUBSIDENCE:'침하', RUTTING:'바퀴자국', RAVELING:'골재 탈리', OTHER:'기타' };
+const STATUS_CLASS = { RECEIVED:'s-received', PROCESSING:'s-processing', PROCESSED:'s-processed', DUPLICATED:'s-duplicated' };
+const STATUS_DOT   = { RECEIVED:'#475569', PROCESSING:'#3b82f6', PROCESSED:'#22c55e', DUPLICATED:'#8b5cf6' };
+const ROAD_LABEL   = { HIGHWAY:'고속도로', NATIONAL:'국도', LOCAL:'지방도', CITY:'시도' };
+
+// ── State ─────────────────────────────────────────────────────────
+let filters = { grade: 'ALL', defect: 'ALL', status: 'ALL' };
+let sortKey = 'detected_at';
+let sortAsc = false;
+let selectedId = null;
+
+// ── Filter + sort + render ────────────────────────────────────────
+function getFiltered() {
+  return events
+    .filter(e => {
+      const gradeKey = e.status === 'DUPLICATED' ? 'DUPLICATED' : e.grade;
+      if (filters.grade !== 'ALL' && gradeKey !== filters.grade) return false;
+      if (filters.defect !== 'ALL' && e.defect !== filters.defect) return false;
+      if (filters.status !== 'ALL' && e.status !== filters.status) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      let va, vb;
+      if (sortKey === 'confidence') { va = a.confidence; vb = b.confidence; }
+      else if (sortKey === 'delay') { va = a.delay_sec; vb = b.delay_sec; }
+      else { va = (a[sortKey] || '').toString(); vb = (b[sortKey] || '').toString(); }
+      return sortAsc ? (va > vb ? 1 : -1) : (va < vb ? 1 : -1);
+    });
+}
+
+function confColor(v) {
+  if (v >= 0.85) return '#22c55e';
+  if (v >= 0.70) return '#f59e0b';
+  return '#ef4444';
+}
+
+function delayClass(sec) {
+  if (sec <= 2)  return 'delay-ok';
+  if (sec <= 10) return 'delay-warn';
+  return 'delay-high';
+}
+
+function delayLabel(sec) {
+  if (sec < 60) return `${sec}초`;
+  return `${Math.floor(sec / 60)}분 ${sec % 60}초`;
+}
+
+function renderTable() {
+  const filtered = getFiltered();
+  document.getElementById('result-count').textContent = filtered.length;
+
+  // KPI
+  const cnt = { GRADE_1:0, GRADE_2:0, GRADE_3:0, NORMAL:0, DUPLICATED:0 };
+  let confSum = 0;
+  events.forEach(e => {
+    const k = e.status === 'DUPLICATED' ? 'DUPLICATED' : e.grade;
+    cnt[k]++;
+    confSum += e.confidence;
+  });
+  document.getElementById('kpi-g1').textContent  = cnt.GRADE_1;
+  document.getElementById('kpi-g2').textContent  = cnt.GRADE_2;
+  document.getElementById('kpi-g3').textContent  = cnt.GRADE_3;
+  document.getElementById('kpi-ok').textContent  = cnt.NORMAL;
+  document.getElementById('kpi-dup').textContent = cnt.DUPLICATED;
+  document.getElementById('kpi-conf').textContent = (confSum / events.length * 100).toFixed(0) + '%';
+
+  const tbody = document.getElementById('event-tbody');
+  tbody.innerHTML = filtered.map(e => {
+    const gradeKey = e.status === 'DUPLICATED' ? 'DUPLICATED' : e.grade;
+    const defectText = e.defect ? (DEFECT_LABEL[e.defect] || e.defect) : '—';
+    const cc = confColor(e.confidence);
+    return `
+      <tr onclick="openDrawer('${e.id}')" class="${selectedId === e.id ? 'selected' : ''}">
+        <td class="mono">${e.id}</td>
+        <td>
+          <span class="grade-badge ${GRADE_CLASS[gradeKey]}">
+            <span class="grade-dot" style="background:${GRADE_DOT[gradeKey]}"></span>
+            ${GRADE_LABEL[gradeKey]}
+          </span>
+        </td>
+        <td>${e.defect ? `<span class="defect-tag">${defectText}</span>` : '<span style="color:#475569">—</span>'}</td>
+        <td>
+          <div class="conf-wrap">
+            <div class="conf-bar-track">
+              <div class="conf-bar-fill" style="width:${(e.confidence*100).toFixed(0)}%;background:${cc}"></div>
+            </div>
+            <span class="conf-val" style="color:${cc}">${(e.confidence*100).toFixed(1)}%</span>
+          </div>
+        </td>
+        <td>
+          <span class="status-pill ${STATUS_CLASS[e.status]}">
+            <span class="pill-dot" style="background:${STATUS_DOT[e.status]}"></span>
+            ${e.status}
+          </span>
+        </td>
+        <td style="color:#94a3b8">${e.segment}</td>
+        <td><span class="delay-badge ${delayClass(e.delay_sec)}">${delayLabel(e.delay_sec)}</span></td>
+        <td class="mono" style="color:#64748b">${e.detected_at}</td>
+        <td style="text-align:center">${e.image ? '📷' : '<span style="color:#334155">—</span>'}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// ── Sort ──────────────────────────────────────────────────────────
+function sortBy(key) {
+  if (sortKey === key) sortAsc = !sortAsc;
+  else { sortKey = key; sortAsc = false; }
+  renderTable();
+}
+
+// ── Filter chips ──────────────────────────────────────────────────
+document.querySelectorAll('[data-filter]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const group = btn.dataset.filter;
+    document.querySelectorAll(`[data-filter="${group}"]`).forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    filters[group] = btn.dataset.val;
+    renderTable();
+  });
+});
+
+// ── Drawer ────────────────────────────────────────────────────────
+function openDrawer(id) {
+  selectedId = id;
+  const e = events.find(ev => ev.id === id);
+  if (!e) return;
+
+  const gradeKey = e.status === 'DUPLICATED' ? 'DUPLICATED' : e.grade;
+  const gradeColor = GRADE_DOT[gradeKey];
+  const defectText = e.defect ? (DEFECT_LABEL[e.defect] || e.defect) : '이상 없음';
+
+  document.getElementById('drawer-title').textContent = `${defectText} · ${e.id}`;
+  document.getElementById('drawer-body').innerHTML = `
+
+    <div class="detail-section">
+      <p class="detail-section-title">탐측 결과</p>
+      <div class="detail-row">
+        <span class="detail-key">등급</span>
+        <span class="detail-val">
+          <span class="grade-badge ${GRADE_CLASS[gradeKey]}" style="font-size:0.72rem">
+            ${GRADE_LABEL[gradeKey]}
+          </span>
+        </span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">결함 유형</span>
+        <span class="detail-val">${defectText}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">신뢰도</span>
+        <span class="detail-val" style="color:${confColor(e.confidence)}">${(e.confidence*100).toFixed(2)}%</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">처리 상태</span>
+        <span class="detail-val">
+          <span class="status-pill ${STATUS_CLASS[e.status]}">
+            <span class="pill-dot" style="background:${STATUS_DOT[e.status]}"></span>
+            ${e.status}
+          </span>
+        </span>
+      </div>
+      ${e.status === 'DUPLICATED' ? `
+      <div style="background:#2e106522;border:1px solid #4c1d95;border-radius:8px;padding:10px 12px;font-size:0.68rem;color:#c4b5fd">
+        중복 수신 감지 — insp-001과 동일 idempotency_key. 도메인 로직 미실행.
+      </div>` : ''}
+    </div>
+
+    <div class="detail-section">
+      <p class="detail-section-title">위치 및 구간</p>
+      <div class="detail-row">
+        <span class="detail-key">도로 구간</span>
+        <span class="detail-val">${e.segment}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">도로 유형</span>
+        <span class="detail-val">${ROAD_LABEL[e.road_type]}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">GPS 좌표</span>
+        <span class="detail-val mono">${e.lat}, ${e.lng}</span>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <p class="detail-section-title">시각 정보</p>
+      <div class="detail-row">
+        <span class="detail-key">탐측 시각</span>
+        <span class="detail-val mono">${e.detected_at}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">수신 시각</span>
+        <span class="detail-val mono">${e.received_at}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">수신 지연</span>
+        <span class="detail-val">
+          <span class="delay-badge ${delayClass(e.delay_sec)}">${delayLabel(e.delay_sec)}</span>
+        </span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">인박스 ID</span>
+        <span class="detail-val mono">${e.inbox_id}</span>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <p class="detail-section-title">센서 데이터</p>
+      <div class="sensor-grid">
+        <div class="sensor-card">
+          <div class="sensor-val">${e.sensor.accel_x}</div>
+          <div class="sensor-unit">m/s²</div>
+          <div class="sensor-lbl">가속도 X</div>
+        </div>
+        <div class="sensor-card">
+          <div class="sensor-val">${e.sensor.accel_y}</div>
+          <div class="sensor-unit">m/s²</div>
+          <div class="sensor-lbl">가속도 Y</div>
+        </div>
+        <div class="sensor-card">
+          <div class="sensor-val">${e.sensor.accel_z}</div>
+          <div class="sensor-unit">m/s²</div>
+          <div class="sensor-lbl">가속도 Z</div>
+        </div>
+        <div class="sensor-card">
+          <div class="sensor-val">${e.sensor.vibration_rms}</div>
+          <div class="sensor-unit">RMS</div>
+          <div class="sensor-lbl">진동</div>
+        </div>
+        <div class="sensor-card" style="grid-column:span 2">
+          <div class="sensor-val">${e.sensor.speed_kmh}</div>
+          <div class="sensor-unit">km/h</div>
+          <div class="sensor-lbl">탐측 속도</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <p class="detail-section-title">이미지</p>
+      <div class="image-placeholder ${e.image ? 'has-image' : ''}">
+        ${e.image
+          ? '📷 이미지 첨부됨 (storage.example.com)'
+          : '이미지 없음'}
+      </div>
+    </div>
+
+  `;
+
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('drawer').classList.add('open');
+  renderTable(); // selected 하이라이트 반영
+}
+
+function closeDrawer() {
+  selectedId = null;
+  document.getElementById('overlay').classList.remove('open');
+  document.getElementById('drawer').classList.remove('open');
+  renderTable();
+}
+
+// ── Init ─────────────────────────────────────────────────────────
+renderTable();
+</script>
+</body>
+</html>

@@ -32,3 +32,17 @@ PMS ( Pavement Management System )의 메인 서버
 | `pavement_conditions` | 포장 상태 평가     | 구간별 PCI 점수를 시계열로 누적하여 조치 전후 상태 변화를 추적                  |
 | `maintenance_records` | 유지보수 이력      | 탐측 이벤트로부터 시작된 보수 작업의 생애주기(예약→진행→완료)를 관리                |
 | `alerts`              | 담당자 알림       | 탐측 등급에 따라 알림을 생성하고 발송·확인 상태를 추적                        |
+
+
+## 시각화 HTML 파일
+
+| 파일 | 설명 |
+|------|------|
+| `dashboard.html` | 전체 현황 대시보드. 주요 지표 카드, 등급별 탐측 분포 차트, 최근 알림 목록 |
+| `map.html` | 지도 시각화. 도로 구간을 PCI 등급별 색상으로, 탐측 이벤트를 GRADE별 마커로 표시 |
+| `inbox-monitor.html` | 인박스 이벤트 모니터. PENDING/PROCESSING/PROCESSED/FAILED 상태별 현황 및 FAILED 상세 |
+| `inspection-events.html` | 탐측 이벤트 목록. 등급/결함 유형/상태 필터, confidence 시각화, 수신 지연 표시 |
+| `pci-trend.html` | PCI 시계열 차트. 구간별 PCI 변화 그래프 + 유지보수 완료 시점 마킹 |
+| `maintenance.html` | 유지보수 현황. 상태별 칸반 보드, 우선순위별 색상 배지 |
+| `alerts.html` | 알림 센터. 미확인 알림 강조, 타입별 탭, 탐측→유지보수 연결 흐름 |
+| `devices.html` | 디바이스 현황. 상태별 카드, 마지막 통신 경과 시간으로 장애 감지 |

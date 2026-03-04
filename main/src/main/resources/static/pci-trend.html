@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PMS PCI 트렌드</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f1117; color: #e2e8f0; min-height: 100vh; }
+
+    /* ── Header ── */
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 32px; background: #1a1d27; border-bottom: 1px solid #2d3148;
+    }
+    header h1 { font-size: 1rem; font-weight: 700; }
+    header h1 span { color: #6c7aff; }
+    .nav { display: flex; gap: 6px; }
+    .nav a {
+      font-size: 0.72rem; padding: 5px 12px; border-radius: 6px;
+      border: 1px solid #2d3148; color: #64748b; text-decoration: none; transition: all 0.15s;
+    }
+    .nav a:hover { color: #e2e8f0; border-color: #475569; }
+    .nav a.active { color: #a5b4fc; border-color: #6c7aff; background: #6c7aff11; }
+
+    /* ── Layout ── */
+    main { max-width: 1400px; margin: 0 auto; padding: 28px 32px; display: flex; flex-direction: column; gap: 24px; }
+    .section-title { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #64748b; margin-bottom: 12px; }
+
+    /* ── Segment selector ── */
+    .seg-selector {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    }
+    .seg-card {
+      background: #1a1d27; border: 1px solid #2d3148; border-radius: 10px;
+      padding: 16px 18px; cursor: pointer; transition: all 0.15s; position: relative; overflow: hidden;
+    }
+    .seg-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: 10px 10px 0 0;
+    }
+    .seg-card.active { border-color: #6c7aff; background: #6c7aff0a; }
+    .seg-card.active::after {
+      content: '✓'; position: absolute; top: 10px; right: 12px;
+      font-size: 0.65rem; color: #6c7aff; font-weight: 700;
+    }
+    .seg-card:hover:not(.active) { border-color: #475569; }
+
+    .seg-type-badge {
+      font-size: 0.6rem; padding: 2px 7px; border-radius: 99px; font-weight: 600;
+      margin-bottom: 8px; display: inline-block;
+    }
+    .seg-name { font-size: 0.78rem; font-weight: 600; color: #cbd5e1; margin-bottom: 8px; line-height: 1.3; }
+    .seg-pci-row { display: flex; align-items: baseline; gap: 6px; margin-bottom: 6px; }
+    .seg-pci-val { font-size: 1.5rem; font-weight: 700; line-height: 1; }
+    .seg-pci-grade { font-size: 0.65rem; font-weight: 600; }
+    .seg-mini-bar { height: 4px; background: #2d3148; border-radius: 99px; overflow: hidden; }
+    .seg-mini-fill { height: 100%; border-radius: 99px; }
+
+    /* ── Chart panel ── */
+    .chart-panel {
+      background: #1a1d27; border: 1px solid #2d3148; border-radius: 12px; padding: 24px;
+    }
+    .chart-panel-header {
+      display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; gap: 16px;
+    }
+    .chart-panel-title { font-size: 0.9rem; font-weight: 600; color: #cbd5e1; }
+    .chart-panel-sub   { font-size: 0.68rem; color: #64748b; margin-top: 3px; }
+
+    .method-legend { display: flex; gap: 12px; align-items: center; flex-shrink: 0; }
+    .method-item { display: flex; align-items: center; gap: 5px; font-size: 0.65rem; color: #64748b; }
+    .method-dot  { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+    .chart-wrap { position: relative; height: 300px; }
+
+    /* ── Grade bands legend ── */
+    .grade-bands {
+      display: flex; gap: 0; margin-top: 12px; border-radius: 6px; overflow: hidden;
+    }
+    .grade-band {
+      flex: 1; padding: 5px 0; text-align: center;
+      font-size: 0.6rem; font-weight: 600;
+    }
+
+    /* ── Bottom row ── */
+    .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+    /* ── History table ── */
+    .panel { background: #1a1d27; border: 1px solid #2d3148; border-radius: 12px; overflow: hidden; }
+    .panel-header { padding: 14px 20px; border-bottom: 1px solid #2d3148; }
+    .panel-title  { font-size: 0.82rem; font-weight: 600; color: #cbd5e1; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.73rem; }
+    thead th {
+      text-align: left; padding: 9px 16px;
+      font-size: 0.62rem; font-weight: 500; color: #64748b;
+      letter-spacing: 0.05em; border-bottom: 1px solid #2d3148; white-space: nowrap;
+    }
+    tbody td { padding: 10px 16px; border-bottom: 1px solid #1e2235; vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #ffffff04; }
+
+    .grade-pill {
+      font-size: 0.62rem; font-weight: 700; padding: 2px 8px; border-radius: 99px;
+    }
+    .method-pill {
+      font-size: 0.62rem; padding: 2px 8px; border-radius: 4px;
+      background: #1e2235; color: #64748b; border: 1px solid #2d3148;
+    }
+
+    /* ── All segments summary ── */
+    .summary-list { display: flex; flex-direction: column; }
+    .summary-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 20px; border-bottom: 1px solid #1e2235;
+    }
+    .summary-item:last-child { border-bottom: none; }
+    .summary-left { flex: 1; min-width: 0; }
+    .summary-name { font-size: 0.75rem; font-weight: 500; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .summary-type { font-size: 0.62rem; color: #64748b; margin-top: 2px; }
+    .summary-bar-wrap { width: 120px; flex-shrink: 0; }
+    .summary-bar-track { height: 6px; background: #2d3148; border-radius: 99px; overflow: hidden; margin-bottom: 3px; }
+    .summary-bar-fill  { height: 100%; border-radius: 99px; }
+    .summary-pci { font-size: 0.68rem; color: #94a3b8; text-align: right; }
+    .summary-grade-pill { font-size: 0.6rem; font-weight: 700; padding: 2px 7px; border-radius: 99px; flex-shrink: 0; }
+
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2d3148; border-radius: 2px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>PMS <span>PCI 트렌드</span></h1>
+  <nav class="nav">
+    <a href="dashboard.html">대시보드</a>
+    <a href="map.html">지도</a>
+    <a href="inbox-monitor.html">인박스 모니터</a>
+    <a href="inspection-events.html">탐측 이벤트</a>
+    <a href="pci-trend.html" class="active">PCI 트렌드</a>
+    <a href="maintenance.html">유지보수</a>
+    <a href="alerts.html">알림 센터</a>
+    <a href="devices.html">디바이스</a>
+  </nav>
+</header>
+
+<main>
+
+  <!-- Segment selector -->
+  <div>
+    <p class="section-title">도로 구간 선택</p>
+    <div class="seg-selector" id="seg-selector"></div>
+  </div>
+
+  <!-- PCI Chart -->
+  <div class="chart-panel">
+    <div class="chart-panel-header">
+      <div>
+        <p class="chart-panel-title" id="chart-title">—</p>
+        <p class="chart-panel-sub">유지보수 완료 시점은 수직선으로 표시됩니다</p>
+      </div>
+      <div class="method-legend">
+        <div class="method-item"><div class="method-dot" style="background:#6c7aff"></div>AI 자동</div>
+        <div class="method-item"><div class="method-dot" style="background:#f59e0b"></div>수동</div>
+        <div class="method-item"><div class="method-dot" style="background:#22c55e"></div>복합</div>
+      </div>
+    </div>
+    <div class="chart-wrap"><canvas id="pciChart"></canvas></div>
+    <div class="grade-bands">
+      <div class="grade-band" style="background:#22c55e22;color:#4ade80">EXCELLENT 85~100</div>
+      <div class="grade-band" style="background:#84cc1622;color:#a3e635">GOOD 70~84</div>
+      <div class="grade-band" style="background:#f59e0b22;color:#fbbf24">FAIR 55~69</div>
+      <div class="grade-band" style="background:#f9731622;color:#fb923c">POOR 40~54</div>
+      <div class="grade-band" style="background:#ef444422;color:#f87171">VERY POOR 0~39</div>
+    </div>
+  </div>
+
+  <!-- Bottom row -->
+  <div class="bottom-row">
+
+    <!-- 선택 구간 평가 이력 -->
+    <div class="panel">
+      <div class="panel-header">
+        <p class="panel-title">평가 이력 <span id="history-seg" style="font-size:0.72rem;color:#64748b;font-weight:400"></span></p>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>평가 시각</th>
+            <th>PCI</th>
+            <th>등급</th>
+            <th>평가 방법</th>
+            <th>비고</th>
+          </tr>
+        </thead>
+        <tbody id="history-tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- 전체 구간 요약 -->
+    <div class="panel">
+      <div class="panel-header"><p class="panel-title">전체 구간 최신 PCI</p></div>
+      <div class="summary-list" id="summary-list"></div>
+    </div>
+
+  </div>
+
+</main>
+
+<script>
+// ── Data (pavement_conditions data.sql 기준) ───────────────────────
+const segments = [
+  {
+    id: 'seg-1',
+    name: '경부고속도로 오산-천안 구간',
+    road_type: 'HIGHWAY',
+    conditions: [
+      { date: '2025-06-01', pci: 73.50, grade: 'GOOD',      method: 'AI_AUTOMATED', notes: 'AI 정기 평가. 전반적으로 양호하나 일부 구간 균열 징후' },
+      { date: '2026-02-15', pci: 32.80, grade: 'VERY_POOR', method: 'COMBINED',    notes: 'GRADE_1 포트홀 다수 탐측 후 현장 수동 확인 병행. 즉각 재포장 필요' },
+      { date: '2026-03-01', pci: 91.20, grade: 'EXCELLENT', method: 'MANUAL',      notes: '재포장 완료 후 현장 직접 평가. 상태 우수' },
+    ],
+    maintenance: [
+      { date: '2026-03-04', label: '전면 재시공 완료', type: 'RECONSTRUCTION' },
+    ],
+  },
+  {
+    id: 'seg-2',
+    name: '1번 국도 수원-안양 구간',
+    road_type: 'NATIONAL',
+    conditions: [
+      { date: '2026-02-20', pci: 61.00, grade: 'FAIR', method: 'AI_AUTOMATED', notes: '균열 실링 작업 예정 구간. 모니터링 지속 필요' },
+    ],
+    maintenance: [],
+  },
+  {
+    id: 'seg-3',
+    name: '지방도 317호선 광주 1구간',
+    road_type: 'LOCAL',
+    conditions: [
+      { date: '2026-03-01', pci: 47.30, grade: 'POOR', method: 'AI_AUTOMATED', notes: '침하 징후 탐측 구간. 추가 조사 필요' },
+    ],
+    maintenance: [],
+  },
+  {
+    id: 'seg-4',
+    name: '강남대로 강남구 구간',
+    road_type: 'CITY',
+    conditions: [
+      { date: '2026-02-28', pci: 78.90, grade: 'GOOD', method: 'COMBINED', notes: '정기 점검. AI 평가 후 현장 확인 병행' },
+    ],
+    maintenance: [],
+  },
+];
+
+// ── Config ────────────────────────────────────────────────────────
+const GRADE_COLOR = {
+  EXCELLENT: '#22c55e', GOOD: '#84cc16', FAIR: '#f59e0b', POOR: '#f97316', VERY_POOR: '#ef4444',
+};
+const GRADE_PILL_STYLE = {
+  EXCELLENT: 'background:#05260e55;color:#4ade80;border:1px solid #14532d',
+  GOOD:      'background:#14320555;color:#a3e635;border:1px solid #3f6212',
+  FAIR:      'background:#45200355;color:#fbbf24;border:1px solid #78350f',
+  POOR:      'background:#431407aa;color:#fb923c;border:1px solid #7c2d12',
+  VERY_POOR: 'background:#450a0a55;color:#f87171;border:1px solid #7f1d1d',
+};
+const METHOD_COLOR  = { AI_AUTOMATED: '#6c7aff', MANUAL: '#f59e0b', COMBINED: '#22c55e' };
+const METHOD_LABEL  = { AI_AUTOMATED: 'AI 자동', MANUAL: '수동', COMBINED: '복합' };
+const ROAD_TYPE_COLOR = { HIGHWAY: '#6c7aff', NATIONAL: '#22c55e', LOCAL: '#f59e0b', CITY: '#f97316' };
+const ROAD_TYPE_LABEL = { HIGHWAY: '고속도로', NATIONAL: '국도', LOCAL: '지방도', CITY: '시도' };
+
+// ── State ─────────────────────────────────────────────────────────
+let selectedSeg = segments[0].id;
+let pciChart = null;
+
+// ── Segment cards ─────────────────────────────────────────────────
+function renderSegSelector() {
+  const container = document.getElementById('seg-selector');
+  container.innerHTML = segments.map(seg => {
+    const latest = seg.conditions[seg.conditions.length - 1];
+    const color  = GRADE_COLOR[latest.grade];
+    const typeColor = ROAD_TYPE_COLOR[seg.road_type];
+    return `
+      <div class="seg-card ${selectedSeg === seg.id ? 'active' : ''}"
+           onclick="selectSeg('${seg.id}')"
+           style="--accent:${typeColor}">
+        <style>.seg-card[onclick*="${seg.id}"]::before{background:${typeColor}}</style>
+        <span class="seg-type-badge" style="background:${typeColor}22;color:${typeColor};border:1px solid ${typeColor}55">
+          ${ROAD_TYPE_LABEL[seg.road_type]}
+        </span>
+        <p class="seg-name">${seg.name}</p>
+        <div class="seg-pci-row">
+          <span class="seg-pci-val" style="color:${color}">${latest.pci}</span>
+          <span class="seg-pci-grade" style="color:${color}">${latest.grade}</span>
+        </div>
+        <div class="seg-mini-bar">
+          <div class="seg-mini-fill" style="width:${latest.pci}%;background:${color}"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ── PCI Chart ─────────────────────────────────────────────────────
+function renderChart(seg) {
+  document.getElementById('chart-title').textContent = seg.name;
+
+  const labels  = seg.conditions.map(c => c.date);
+  const pciVals = seg.conditions.map(c => c.pci);
+  const ptColors = seg.conditions.map(c => METHOD_COLOR[c.method]);
+
+  // annotation: maintenance lines
+  const annotations = {};
+  seg.maintenance.forEach((m, i) => {
+    annotations[`maint_${i}`] = {
+      type: 'line',
+      xMin: m.date, xMax: m.date,
+      borderColor: '#f59e0b',
+      borderWidth: 2,
+      borderDash: [5, 4],
+      label: {
+        display: true,
+        content: m.label,
+        position: 'start',
+        backgroundColor: '#78350f',
+        color: '#fde68a',
+        font: { size: 10 },
+        padding: { x: 6, y: 3 },
+        borderRadius: 4,
+      },
+    };
+  });
+
+  // grade band annotations
+  const bands = [
+    { min: 85, max: 100, color: '#22c55e' },
+    { min: 70, max: 85,  color: '#84cc16' },
+    { min: 55, max: 70,  color: '#f59e0b' },
+    { min: 40, max: 55,  color: '#f97316' },
+    { min: 0,  max: 40,  color: '#ef4444' },
+  ];
+  bands.forEach((b, i) => {
+    annotations[`band_${i}`] = {
+      type: 'box',
+      yMin: b.min, yMax: b.max,
+      backgroundColor: b.color + '0d',
+      borderWidth: 0,
+    };
+  });
+
+  if (pciChart) pciChart.destroy();
+
+  pciChart = new Chart(document.getElementById('pciChart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'PCI',
+        data: pciVals,
+        borderColor: '#6c7aff',
+        backgroundColor: '#6c7aff22',
+        borderWidth: 2.5,
+        pointBackgroundColor: ptColors,
+        pointBorderColor: '#1a1d27',
+        pointBorderWidth: 2,
+        pointRadius: 7,
+        pointHoverRadius: 9,
+        fill: true,
+        tension: 0.35,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        x: {
+          grid: { color: '#2d314855' },
+          ticks: { color: '#64748b', font: { size: 11 } },
+        },
+        y: {
+          min: 0, max: 100,
+          grid: { color: '#2d314855' },
+          ticks: {
+            color: '#64748b', font: { size: 11 },
+            callback: v => v,
+          },
+        },
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1a1d27',
+          borderColor: '#2d3148',
+          borderWidth: 1,
+          titleColor: '#e2e8f0',
+          bodyColor: '#94a3b8',
+          padding: 10,
+          callbacks: {
+            label: ctx => {
+              const c = seg.conditions[ctx.dataIndex];
+              return [
+                ` PCI: ${c.pci}  (${c.grade})`,
+                ` 평가 방법: ${METHOD_LABEL[c.method]}`,
+              ];
+            },
+          },
+        },
+        annotation: { annotations },
+      },
+    },
+  });
+}
+
+// ── History table ─────────────────────────────────────────────────
+function renderHistory(seg) {
+  document.getElementById('history-seg').textContent = `— ${seg.name}`;
+  const tbody = document.getElementById('history-tbody');
+  tbody.innerHTML = [...seg.conditions].reverse().map(c => `
+    <tr>
+      <td class="mono" style="color:#64748b">${c.date}</td>
+      <td style="font-weight:700;color:${GRADE_COLOR[c.grade]}">${c.pci}</td>
+      <td><span class="grade-pill" style="${GRADE_PILL_STYLE[c.grade]}">${c.grade}</span></td>
+      <td><span class="method-pill">${METHOD_LABEL[c.method]}</span></td>
+      <td style="font-size:0.65rem;color:#64748b;max-width:160px">${c.notes}</td>
+    </tr>
+  `).join('');
+}
+
+// ── All segments summary ──────────────────────────────────────────
+function renderSummary() {
+  const container = document.getElementById('summary-list');
+  container.innerHTML = segments.map(seg => {
+    const latest = seg.conditions[seg.conditions.length - 1];
+    const color  = GRADE_COLOR[latest.grade];
+    return `
+      <div class="summary-item" onclick="selectSeg('${seg.id}')" style="cursor:pointer">
+        <div class="summary-left">
+          <p class="summary-name">${seg.name}</p>
+          <p class="summary-type">${ROAD_TYPE_LABEL[seg.road_type]}</p>
+        </div>
+        <div class="summary-bar-wrap">
+          <div class="summary-bar-track">
+            <div class="summary-bar-fill" style="width:${latest.pci}%;background:${color}"></div>
+          </div>
+          <p class="summary-pci" style="color:${color}">${latest.pci}</p>
+        </div>
+        <span class="summary-grade-pill" style="${GRADE_PILL_STYLE[latest.grade]}">${latest.grade}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+// ── Select segment ────────────────────────────────────────────────
+function selectSeg(id) {
+  selectedSeg = id;
+  const seg = segments.find(s => s.id === id);
+  renderSegSelector();
+  renderChart(seg);
+  renderHistory(seg);
+}
+
+// ── Init ─────────────────────────────────────────────────────────
+renderSegSelector();
+renderChart(segments[0]);
+renderHistory(segments[0]);
+renderSummary();
+</script>
+</body>
+</html>

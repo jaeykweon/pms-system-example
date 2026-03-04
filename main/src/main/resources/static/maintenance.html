@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PMS 유지보수</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f1117; color: #e2e8f0; min-height: 100vh; }
+
+    /* ── Header ── */
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 32px; background: #1a1d27; border-bottom: 1px solid #2d3148;
+    }
+    header h1 { font-size: 1rem; font-weight: 700; }
+    header h1 span { color: #6c7aff; }
+    .nav { display: flex; gap: 6px; }
+    .nav a {
+      font-size: 0.72rem; padding: 5px 12px; border-radius: 6px;
+      border: 1px solid #2d3148; color: #64748b; text-decoration: none; transition: all 0.15s;
+    }
+    .nav a:hover { color: #e2e8f0; border-color: #475569; }
+    .nav a.active { color: #a5b4fc; border-color: #6c7aff; background: #6c7aff11; }
+
+    /* ── Layout ── */
+    main { max-width: 1400px; margin: 0 auto; padding: 28px 32px; display: flex; flex-direction: column; gap: 24px; }
+    .section-title { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #64748b; margin-bottom: 12px; }
+
+    /* ── KPI ── */
+    .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+    .kpi-card {
+      background: #1a1d27; border: 1px solid #2d3148; border-radius: 10px;
+      padding: 14px 16px; position: relative; overflow: hidden;
+    }
+    .kpi-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0;
+      height: 3px; border-radius: 10px 10px 0 0;
+    }
+    .kpi-card.urgent::before  { background: #ef4444; }
+    .kpi-card.high::before    { background: #f97316; }
+    .kpi-card.blue::before    { background: #3b82f6; }
+    .kpi-card.green::before   { background: #22c55e; }
+    .kpi-card.gray::before    { background: #475569; }
+    .kpi-card.purple::before  { background: #8b5cf6; }
+    .kpi-label { font-size: 0.65rem; color: #64748b; margin-bottom: 5px; }
+    .kpi-value { font-size: 1.7rem; font-weight: 700; line-height: 1; }
+    .kpi-card.urgent .kpi-value { color: #f87171; }
+    .kpi-card.high   .kpi-value { color: #fb923c; }
+    .kpi-card.blue   .kpi-value { color: #60a5fa; }
+    .kpi-card.green  .kpi-value { color: #4ade80; }
+    .kpi-card.gray   .kpi-value { color: #94a3b8; }
+    .kpi-card.purple .kpi-value { color: #c4b5fd; }
+
+    /* ── Filter bar ── */
+    .filter-row {
+      background: #1a1d27; border: 1px solid #2d3148; border-radius: 10px;
+      padding: 12px 20px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+    }
+    .filter-group { display: flex; align-items: center; gap: 6px; }
+    .filter-group-label { font-size: 0.65rem; color: #475569; white-space: nowrap; }
+    .chip {
+      font-size: 0.68rem; padding: 4px 10px; border-radius: 99px;
+      border: 1px solid #2d3148; background: transparent; color: #64748b;
+      cursor: pointer; font-family: inherit; transition: all 0.15s;
+    }
+    .chip:hover { color: #e2e8f0; border-color: #475569; }
+    .chip.active { background: #6c7aff22; border-color: #6c7aff; color: #a5b4fc; }
+    .filter-sep { width: 1px; height: 20px; background: #2d3148; flex-shrink: 0; }
+
+    /* ── Kanban ── */
+    .kanban { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .kanban-col {
+      background: #13151f; border: 1px solid #2d3148; border-radius: 12px;
+      display: flex; flex-direction: column; min-height: 200px;
+    }
+    .kanban-col-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; border-bottom: 1px solid #2d3148;
+    }
+    .kanban-col-title { font-size: 0.75rem; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+    .kanban-col-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .kanban-col-count {
+      font-size: 0.62rem; padding: 2px 7px; border-radius: 99px;
+      background: #1e2235; color: #64748b; border: 1px solid #2d3148;
+    }
+    .kanban-cards { padding: 10px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .kanban-empty { padding: 20px; text-align: center; font-size: 0.68rem; color: #334155; }
+
+    /* ── Kanban card ── */
+    .k-card {
+      background: #1a1d27; border: 1px solid #2d3148; border-radius: 8px;
+      padding: 12px 14px; cursor: pointer; transition: border-color 0.15s;
+      border-left-width: 3px;
+    }
+    .k-card:hover { border-color: #475569; border-left-color: inherit; }
+    .k-card.priority-urgent { border-left-color: #ef4444; }
+    .k-card.priority-high   { border-left-color: #f97316; }
+    .k-card.priority-medium { border-left-color: #f59e0b; }
+    .k-card.priority-low    { border-left-color: #22c55e; }
+
+    .k-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+    .k-card-type { font-size: 0.72rem; font-weight: 600; color: #cbd5e1; flex: 1; }
+    .priority-badge {
+      font-size: 0.58rem; padding: 2px 6px; border-radius: 99px; font-weight: 700; flex-shrink: 0;
+    }
+    .pb-urgent { background: #450a0a55; color: #f87171; border: 1px solid #7f1d1d; }
+    .pb-high   { background: #431407aa; color: #fb923c; border: 1px solid #7c2d12; }
+    .pb-medium { background: #45200355; color: #fbbf24; border: 1px solid #78350f; }
+    .pb-low    { background: #05260e55; color: #4ade80; border: 1px solid #14532d; }
+
+    .k-card-seg  { font-size: 0.65rem; color: #64748b; margin-bottom: 4px; }
+    .k-card-meta { font-size: 0.62rem; color: #475569; }
+    .k-card-cost { font-size: 0.65rem; color: #94a3b8; margin-top: 4px; }
+
+    /* ── Extra columns (CANCELLED / FAILED) ── */
+    .extra-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    /* ── Detail drawer ── */
+    .drawer-overlay { display: none; position: fixed; inset: 0; background: #00000066; z-index: 100; }
+    .drawer-overlay.open { display: block; }
+    .drawer {
+      position: fixed; top: 0; right: 0; bottom: 0; width: 420px;
+      background: #1a1d27; border-left: 1px solid #2d3148;
+      display: flex; flex-direction: column; z-index: 101;
+      transform: translateX(100%); transition: transform 0.25s ease;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 24px; border-bottom: 1px solid #2d3148; flex-shrink: 0;
+    }
+    .drawer-title { font-size: 0.9rem; font-weight: 700; }
+    .drawer-close {
+      width: 28px; height: 28px; border-radius: 6px; border: 1px solid #2d3148;
+      background: transparent; color: #64748b; cursor: pointer; font-size: 1rem;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .drawer-close:hover { color: #e2e8f0; border-color: #475569; }
+    .drawer-body { flex: 1; overflow-y: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 20px; }
+
+    .detail-section { display: flex; flex-direction: column; gap: 10px; }
+    .detail-section-title {
+      font-size: 0.62rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+      color: #475569; padding-bottom: 6px; border-bottom: 1px solid #2d3148;
+    }
+    .detail-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .detail-key { font-size: 0.72rem; color: #64748b; flex-shrink: 0; }
+    .detail-val { font-size: 0.72rem; color: #cbd5e1; text-align: right; }
+    .mono { font-family: monospace; font-size: 0.65rem; color: #475569; }
+
+    /* ── Status timeline in drawer ── */
+    .status-timeline { display: flex; flex-direction: column; gap: 0; }
+    .stl-item { display: flex; gap: 12px; position: relative; }
+    .stl-item:not(:last-child)::before {
+      content: ''; position: absolute; left: 5px; top: 14px; bottom: -4px;
+      width: 1px; background: #2d3148;
+    }
+    .stl-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; }
+    .stl-body { padding-bottom: 14px; flex: 1; }
+    .stl-label { font-size: 0.72rem; font-weight: 600; }
+    .stl-time  { font-size: 0.65rem; color: #64748b; margin-top: 1px; }
+
+    .note-box {
+      background: #0f1117; border: 1px solid #2d3148; border-radius: 8px;
+      padding: 10px 12px; font-size: 0.68rem; color: #94a3b8; line-height: 1.5;
+    }
+
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2d3148; border-radius: 2px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>PMS <span>유지보수</span></h1>
+  <nav class="nav">
+    <a href="dashboard.html">대시보드</a>
+    <a href="map.html">지도</a>
+    <a href="inbox-monitor.html">인박스 모니터</a>
+    <a href="inspection-events.html">탐측 이벤트</a>
+    <a href="pci-trend.html">PCI 트렌드</a>
+    <a href="maintenance.html" class="active">유지보수</a>
+    <a href="alerts.html">알림 센터</a>
+    <a href="devices.html">디바이스</a>
+  </nav>
+</header>
+
+<main>
+
+  <!-- KPI -->
+  <div>
+    <p class="section-title">유지보수 현황</p>
+    <div class="kpi-grid">
+      <div class="kpi-card urgent">
+        <p class="kpi-label">URGENT 우선순위</p>
+        <p class="kpi-value" id="kpi-urgent">0</p>
+      </div>
+      <div class="kpi-card high">
+        <p class="kpi-label">HIGH 우선순위</p>
+        <p class="kpi-value" id="kpi-high">0</p>
+      </div>
+      <div class="kpi-card blue">
+        <p class="kpi-label">진행 중 (IN_PROGRESS)</p>
+        <p class="kpi-value" id="kpi-inprogress">0</p>
+      </div>
+      <div class="kpi-card green">
+        <p class="kpi-label">완료 (COMPLETED)</p>
+        <p class="kpi-value" id="kpi-completed">0</p>
+      </div>
+      <div class="kpi-card gray">
+        <p class="kpi-label">취소 / 실패</p>
+        <p class="kpi-value" id="kpi-cf">0</p>
+      </div>
+      <div class="kpi-card purple">
+        <p class="kpi-label">총 비용 (완료)</p>
+        <p class="kpi-value" id="kpi-cost" style="font-size:1.2rem">—</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter -->
+  <div class="filter-row">
+    <div class="filter-group">
+      <span class="filter-group-label">우선순위</span>
+      <button class="chip active" data-filter="priority" data-val="ALL">전체</button>
+      <button class="chip" data-filter="priority" data-val="URGENT">URGENT</button>
+      <button class="chip" data-filter="priority" data-val="HIGH">HIGH</button>
+      <button class="chip" data-filter="priority" data-val="MEDIUM">MEDIUM</button>
+      <button class="chip" data-filter="priority" data-val="LOW">LOW</button>
+    </div>
+    <div class="filter-sep"></div>
+    <div class="filter-group">
+      <span class="filter-group-label">작업 유형</span>
+      <button class="chip active" data-filter="type" data-val="ALL">전체</button>
+      <button class="chip" data-filter="type" data-val="PATCHING">패칭</button>
+      <button class="chip" data-filter="type" data-val="CRACK_SEALING">균열 실링</button>
+      <button class="chip" data-filter="type" data-val="RESURFACING">재포장</button>
+      <button class="chip" data-filter="type" data-val="RECONSTRUCTION">전면 재시공</button>
+      <button class="chip" data-filter="type" data-val="OTHER">기타</button>
+    </div>
+  </div>
+
+  <!-- Kanban: active statuses -->
+  <div>
+    <p class="section-title">진행 상태별 현황</p>
+    <div class="kanban">
+      <div class="kanban-col">
+        <div class="kanban-col-header">
+          <span class="kanban-col-title">
+            <span class="kanban-col-dot" style="background:#475569"></span>PENDING
+          </span>
+          <span class="kanban-col-count" id="cnt-pending">0</span>
+        </div>
+        <div class="kanban-cards" id="col-pending"></div>
+      </div>
+      <div class="kanban-col">
+        <div class="kanban-col-header">
+          <span class="kanban-col-title">
+            <span class="kanban-col-dot" style="background:#f59e0b"></span>SCHEDULED
+          </span>
+          <span class="kanban-col-count" id="cnt-scheduled">0</span>
+        </div>
+        <div class="kanban-cards" id="col-scheduled"></div>
+      </div>
+      <div class="kanban-col">
+        <div class="kanban-col-header">
+          <span class="kanban-col-title">
+            <span class="kanban-col-dot" style="background:#3b82f6;box-shadow:0 0 5px #3b82f688"></span>IN_PROGRESS
+          </span>
+          <span class="kanban-col-count" id="cnt-inprogress">0</span>
+        </div>
+        <div class="kanban-cards" id="col-inprogress"></div>
+      </div>
+      <div class="kanban-col">
+        <div class="kanban-col-header">
+          <span class="kanban-col-title">
+            <span class="kanban-col-dot" style="background:#22c55e"></span>COMPLETED
+          </span>
+          <span class="kanban-col-count" id="cnt-completed">0</span>
+        </div>
+        <div class="kanban-cards" id="col-completed"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CANCELLED / FAILED -->
+  <div>
+    <p class="section-title">취소 · 실패</p>
+    <div class="extra-row">
+      <div class="kanban-col">
+        <div class="kanban-col-header">
+          <span class="kanban-col-title">
+            <span class="kanban-col-dot" style="background:#64748b"></span>CANCELLED
+          </span>
+          <span class="kanban-col-count" id="cnt-cancelled">0</span>
+        </div>
+        <div class="kanban-cards" id="col-cancelled"></div>
+      </div>
+      <div class="kanban-col">
+        <div class="kanban-col-header">
+          <span class="kanban-col-title">
+            <span class="kanban-col-dot" style="background:#ef4444"></span>FAILED
+          </span>
+          <span class="kanban-col-count" id="cnt-failed">0</span>
+        </div>
+        <div class="kanban-cards" id="col-failed"></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Detail drawer -->
+<div class="drawer-overlay" id="overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-header">
+    <span class="drawer-title" id="drawer-title">상세 정보</span>
+    <button class="drawer-close" onclick="closeDrawer()">✕</button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+</div>
+
+<script>
+// ── Data (maintenance_records data.sql 기준) ──────────────────────
+const records = [
+  {
+    id: 'maint-001',
+    segment: '경부고속도로 오산-천안 구간',
+    road_type: 'HIGHWAY',
+    inspection_event_id: 'insp-001',
+    type: 'RECONSTRUCTION',
+    status: 'COMPLETED',
+    priority: 'URGENT',
+    scheduled_at: '2026-03-02 08:00',
+    started_at:   '2026-03-02 09:00',
+    completed_at: '2026-03-04 18:00',
+    cost_krw: 48000000,
+    contractor: '(주)도로복구전문',
+    notes: 'GRADE_1 포트홀 긴급 조치. 전면 재시공 완료',
+  },
+  {
+    id: 'maint-002',
+    segment: '1번 국도 수원-안양 구간',
+    road_type: 'NATIONAL',
+    inspection_event_id: 'insp-002',
+    type: 'CRACK_SEALING',
+    status: 'IN_PROGRESS',
+    priority: 'HIGH',
+    scheduled_at: '2026-03-05 08:00',
+    started_at:   '2026-03-05 08:30',
+    completed_at: null,
+    cost_krw: null,
+    contractor: '한국도로보수(주)',
+    notes: '균열 실링 작업 진행 중',
+  },
+  {
+    id: 'maint-003',
+    segment: '지방도 317호선 광주 1구간',
+    road_type: 'LOCAL',
+    inspection_event_id: 'insp-003',
+    type: 'PATCHING',
+    status: 'SCHEDULED',
+    priority: 'MEDIUM',
+    scheduled_at: '2026-03-10 09:00',
+    started_at:   null,
+    completed_at: null,
+    cost_krw: null,
+    contractor: '지방도로관리공단',
+    notes: '추가 판단 후 패칭 보수 예정',
+  },
+  {
+    id: 'maint-004',
+    segment: '경부고속도로 오산-천안 구간',
+    road_type: 'HIGHWAY',
+    inspection_event_id: 'insp-005',
+    type: 'RESURFACING',
+    status: 'CANCELLED',
+    priority: 'HIGH',
+    scheduled_at: '2026-03-06 08:00',
+    started_at:   null,
+    completed_at: null,
+    cost_krw: null,
+    contractor: null,
+    notes: '인접 구간 GRADE_1 작업 우선 배정으로 취소. 재일정 수립 필요',
+  },
+  {
+    id: 'maint-005',
+    segment: '강남대로 강남구 구간',
+    road_type: 'CITY',
+    inspection_event_id: null,
+    type: 'OTHER',
+    status: 'PENDING',
+    priority: 'LOW',
+    scheduled_at: null,
+    started_at:   null,
+    completed_at: null,
+    cost_krw: null,
+    contractor: null,
+    notes: '강남대로 정기 점검 계획 수립 중. 이벤트 트리거 없는 예방적 유지보수',
+  },
+  {
+    id: 'maint-006',
+    segment: '1번 국도 수원-안양 구간',
+    road_type: 'NATIONAL',
+    inspection_event_id: 'insp-006',
+    type: 'PATCHING',
+    status: 'FAILED',
+    priority: 'URGENT',
+    scheduled_at: '2026-03-04 13:00',
+    started_at:   '2026-03-04 13:30',
+    completed_at: null,
+    cost_krw: null,
+    contractor: '(주)패칭서비스',
+    notes: '계약 업체 현장 미도착. 작업 실패 처리, 대체 업체 배정 필요',
+  },
+];
+
+// ── Config ────────────────────────────────────────────────────────
+const TYPE_LABEL = {
+  PATCHING: '패칭', CRACK_SEALING: '균열 실링',
+  RESURFACING: '재포장', RECONSTRUCTION: '전면 재시공', OTHER: '기타',
+};
+const PRIORITY_CLASS = { URGENT: 'pb-urgent', HIGH: 'pb-high', MEDIUM: 'pb-medium', LOW: 'pb-low' };
+const PRIORITY_CARD  = { URGENT: 'priority-urgent', HIGH: 'priority-high', MEDIUM: 'priority-medium', LOW: 'priority-low' };
+const ROAD_LABEL     = { HIGHWAY: '고속도로', NATIONAL: '국도', LOCAL: '지방도', CITY: '시도' };
+
+const STATUS_DOT = {
+  PENDING: '#475569', SCHEDULED: '#f59e0b', IN_PROGRESS: '#3b82f6',
+  COMPLETED: '#22c55e', CANCELLED: '#64748b', FAILED: '#ef4444',
+};
+const STATUS_LABEL = {
+  PENDING: '대기', SCHEDULED: '예정', IN_PROGRESS: '진행 중',
+  COMPLETED: '완료', CANCELLED: '취소', FAILED: '실패',
+};
+
+// ── State ─────────────────────────────────────────────────────────
+let filters = { priority: 'ALL', type: 'ALL' };
+
+// ── Helpers ───────────────────────────────────────────────────────
+function formatCost(v) {
+  if (!v) return '—';
+  return (v / 10000).toLocaleString() + '만원';
+}
+
+function getFiltered() {
+  return records.filter(r => {
+    if (filters.priority !== 'ALL' && r.priority !== filters.priority) return false;
+    if (filters.type !== 'ALL' && r.type !== filters.type) return false;
+    return true;
+  });
+}
+
+// ── Card HTML ─────────────────────────────────────────────────────
+function cardHTML(r) {
+  const costLine = r.cost_krw ? `<p class="k-card-cost">💰 ${formatCost(r.cost_krw)}</p>` : '';
+  const dateLine = r.scheduled_at
+    ? `<span>📅 ${r.scheduled_at.slice(0, 10)}</span>`
+    : '<span>일정 미정</span>';
+  const contractorLine = r.contractor ? ` · ${r.contractor}` : '';
+  return `
+    <div class="k-card ${PRIORITY_CARD[r.priority]}" onclick="openDrawer('${r.id}')">
+      <div class="k-card-top">
+        <span class="k-card-type">${TYPE_LABEL[r.type]}</span>
+        <span class="priority-badge ${PRIORITY_CLASS[r.priority]}">${r.priority}</span>
+      </div>
+      <p class="k-card-seg">${r.segment}</p>
+      <p class="k-card-meta">${dateLine}${contractorLine}</p>
+      ${costLine}
+    </div>
+  `;
+}
+
+// ── Render ────────────────────────────────────────────────────────
+function render() {
+  const filtered = getFiltered();
+  const cols = ['PENDING', 'SCHEDULED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'FAILED'];
+
+  // clear
+  cols.forEach(s => {
+    document.getElementById(`col-${s.toLowerCase().replace('_', '')}`).innerHTML = '';
+    document.getElementById(`cnt-${s.toLowerCase().replace('_', '')}`).textContent = '0';
+  });
+
+  // KPI
+  let urgent = 0, high = 0, inprogress = 0, completed = 0, cf = 0, totalCost = 0;
+  records.forEach(r => {
+    if (r.priority === 'URGENT') urgent++;
+    if (r.priority === 'HIGH')   high++;
+    if (r.status === 'IN_PROGRESS') inprogress++;
+    if (r.status === 'COMPLETED')   { completed++; totalCost += r.cost_krw || 0; }
+    if (r.status === 'CANCELLED' || r.status === 'FAILED') cf++;
+  });
+  document.getElementById('kpi-urgent').textContent    = urgent;
+  document.getElementById('kpi-high').textContent      = high;
+  document.getElementById('kpi-inprogress').textContent = inprogress;
+  document.getElementById('kpi-completed').textContent = completed;
+  document.getElementById('kpi-cf').textContent        = cf;
+  document.getElementById('kpi-cost').textContent      = formatCost(totalCost);
+
+  // Fill columns
+  const colMap = {
+    PENDING: 'col-pending', SCHEDULED: 'col-scheduled',
+    IN_PROGRESS: 'col-inprogress', COMPLETED: 'col-completed',
+    CANCELLED: 'col-cancelled', FAILED: 'col-failed',
+  };
+  const cntMap = {
+    PENDING: 'cnt-pending', SCHEDULED: 'cnt-scheduled',
+    IN_PROGRESS: 'cnt-inprogress', COMPLETED: 'cnt-completed',
+    CANCELLED: 'cnt-cancelled', FAILED: 'cnt-failed',
+  };
+  const colCounts = {};
+  cols.forEach(s => colCounts[s] = 0);
+
+  filtered.forEach(r => {
+    const col = document.getElementById(colMap[r.status]);
+    col.insertAdjacentHTML('beforeend', cardHTML(r));
+    colCounts[r.status]++;
+  });
+
+  cols.forEach(s => {
+    const cnt = document.getElementById(cntMap[s]);
+    cnt.textContent = colCounts[s];
+    const col = document.getElementById(colMap[s]);
+    if (colCounts[s] === 0) {
+      col.innerHTML = '<p class="kanban-empty">해당 없음</p>';
+    }
+  });
+}
+
+// ── Drawer ────────────────────────────────────────────────────────
+function openDrawer(id) {
+  const r = records.find(x => x.id === id);
+  if (!r) return;
+
+  document.getElementById('drawer-title').textContent = `${TYPE_LABEL[r.type]} · ${r.id}`;
+
+  // status timeline
+  const steps = [
+    { key: 'PENDING',     label: '대기 등록',     time: null },
+    { key: 'SCHEDULED',   label: '일정 확정',      time: r.scheduled_at },
+    { key: 'IN_PROGRESS', label: '작업 시작',      time: r.started_at },
+    { key: 'COMPLETED',   label: '작업 완료',      time: r.completed_at },
+  ];
+  const statusOrder = ['PENDING', 'SCHEDULED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'FAILED'];
+  const currentIdx  = statusOrder.indexOf(r.status);
+  const isTerminal  = r.status === 'CANCELLED' || r.status === 'FAILED';
+
+  const tlHTML = steps.map((step, i) => {
+    const reached = !isTerminal && statusOrder.indexOf(step.key) <= currentIdx;
+    const color   = reached ? STATUS_DOT[step.key] : '#2d3148';
+    return `
+      <div class="stl-item">
+        <div class="stl-dot" style="background:${color}${reached ? '' : ';border:1px solid #2d3148'}"></div>
+        <div class="stl-body">
+          <p class="stl-label" style="color:${reached ? '#cbd5e1' : '#475569'}">${step.label}</p>
+          <p class="stl-time">${step.time || (reached ? '완료' : '—')}</p>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const terminalHTML = isTerminal ? `
+    <div class="stl-item">
+      <div class="stl-dot" style="background:${STATUS_DOT[r.status]}"></div>
+      <div class="stl-body">
+        <p class="stl-label" style="color:${STATUS_DOT[r.status]}">${STATUS_LABEL[r.status]}</p>
+        <p class="stl-time">${r.scheduled_at || '—'}</p>
+      </div>
+    </div>
+  ` : '';
+
+  document.getElementById('drawer-body').innerHTML = `
+    <div class="detail-section">
+      <p class="detail-section-title">작업 정보</p>
+      <div class="detail-row">
+        <span class="detail-key">작업 유형</span>
+        <span class="detail-val">${TYPE_LABEL[r.type]}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">우선순위</span>
+        <span class="detail-val">
+          <span class="priority-badge ${PRIORITY_CLASS[r.priority]}">${r.priority}</span>
+        </span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">현재 상태</span>
+        <span class="detail-val" style="color:${STATUS_DOT[r.status]};font-weight:600">${r.status}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">도로 구간</span>
+        <span class="detail-val">${r.segment}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">도로 유형</span>
+        <span class="detail-val">${ROAD_LABEL[r.road_type]}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">시공 업체</span>
+        <span class="detail-val">${r.contractor || '—'}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">비용</span>
+        <span class="detail-val">${formatCost(r.cost_krw)}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">트리거 이벤트</span>
+        <span class="detail-val mono">${r.inspection_event_id || '정기 점검 (없음)'}</span>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <p class="detail-section-title">진행 타임라인</p>
+      <div class="status-timeline">
+        ${tlHTML}
+        ${terminalHTML}
+      </div>
+    </div>
+
+    ${r.notes ? `
+    <div class="detail-section">
+      <p class="detail-section-title">비고</p>
+      <div class="note-box">${r.notes}</div>
+    </div>
+    ` : ''}
+  `;
+
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('drawer').classList.add('open');
+}
+
+function closeDrawer() {
+  document.getElementById('overlay').classList.remove('open');
+  document.getElementById('drawer').classList.remove('open');
+}
+
+// ── Filter chips ──────────────────────────────────────────────────
+document.querySelectorAll('[data-filter]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const group = btn.dataset.filter;
+    document.querySelectorAll(`[data-filter="${group}"]`).forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    filters[group] = btn.dataset.val;
+    render();
+  });
+});
+
+// ── Init ─────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
