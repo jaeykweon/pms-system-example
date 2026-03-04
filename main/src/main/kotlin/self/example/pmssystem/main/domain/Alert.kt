@@ -1,0 +1,37 @@
+package self.example.pmssystem.main.domain
+
+import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
+import jakarta.persistence.FetchType
+import jakarta.persistence.ManyToOne
+import jakarta.persistence.Table
+import org.hibernate.annotations.DynamicUpdate
+import self.example.pmssystem.main.domain.type.AlertStatus
+import self.example.pmssystem.main.domain.type.AlertType
+import java.time.OffsetDateTime
+
+@DynamicUpdate
+@Entity
+@Table(name = "alerts")
+class Alert(
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    val inspectionEvent: InspectionEvent,
+
+    @Enumerated(EnumType.STRING)
+    val alertType: AlertType,
+
+    ) : JpaBaseEntity() {
+
+    @Enumerated(EnumType.STRING)
+    var status: AlertStatus = AlertStatus.PENDING
+        protected set
+
+    var sentAt: OffsetDateTime? = null
+        protected set
+
+    var acknowledgedAt: OffsetDateTime? = null
+        protected set
+}
+

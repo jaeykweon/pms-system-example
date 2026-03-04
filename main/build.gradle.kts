@@ -32,6 +32,9 @@ dependencies {
 	testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
 	testImplementation("org.springframework.kafka:spring-kafka-test")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+
+	implementation("org.hibernate.orm:hibernate-spatial")
+	implementation("com.github.f4b6a3:uuid-creator:5.3.7")
 }
 
 kotlin {

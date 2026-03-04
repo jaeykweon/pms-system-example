@@ -120,10 +120,10 @@ CREATE TYPE alert_type AS ENUM (
 );
 
 CREATE TYPE alert_status AS ENUM (
-    'PENDING',
-    'SENT',
-    'ACKNOWLEDGED',
-    'RESOLVED'
+    'PENDING', -- 알림 생성, 발송 대기
+    'SENT', -- 알림 발송, 미 확인
+    'ACKNOWLEDGED', -- 확인 됨
+    'RESOLVED' -- 해결 됨
 );
 
 -- ============================================================
@@ -329,9 +329,11 @@ CREATE TABLE alerts (
     sent_at             TIMESTAMPTZ,
     acknowledged_at     TIMESTAMPTZ,
     created_at          TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    updated_at          TIMESTAMPTZ  NOT NULL DEFAULT now(),
     deleted_at          TIMESTAMPTZ
 );
 
 CREATE INDEX idx_alerts_event_id   ON alerts (inspection_event_id);
 CREATE INDEX idx_alerts_status     ON alerts (status);
 CREATE INDEX idx_alerts_created_at ON alerts (created_at DESC);
+CREATE INDEX idx_alerts_updated_at ON alerts (updated_at DESC);
