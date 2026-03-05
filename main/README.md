@@ -2,6 +2,11 @@
 
 PMS ( Pavement Management System )의 메인 서버
 
+![알림 화면 예시](알림_화면_예시.png)
+
+(예시 이미지)
+
+
 ## 역할
 
 1. Kafka에서 데이터를 수신하고, DB에 기록

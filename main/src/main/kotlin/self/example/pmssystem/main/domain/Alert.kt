@@ -38,5 +38,16 @@ class Alert(
 
     var acknowledgedAt: OffsetDateTime? = null
         protected set
+
+    fun acknowledge() {
+        check(status == AlertStatus.SENT) { "Cannot acknowledge alert in status: $status" }
+        status = AlertStatus.ACKNOWLEDGED
+        acknowledgedAt = OffsetDateTime.now()
+    }
+
+    fun resolve() {
+        check(status == AlertStatus.ACKNOWLEDGED) { "Cannot resolve alert in status: $status" }
+        status = AlertStatus.RESOLVED
+    }
 }
 

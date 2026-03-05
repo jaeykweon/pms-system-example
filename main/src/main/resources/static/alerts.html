@@ -345,137 +345,98 @@
 </div>
 
 <script>
-// ── Data (alerts data.sql 기준) ───────────────────────────────────
-const alerts = [
-  {
-    id: 'alert-001',
-    inspection_event_id: 'insp-001',
-    type: 'URGENT',
-    status: 'RESOLVED',
-    sent_at:        '2026-03-01 09:10:10',
-    acknowledged_at:'2026-03-01 09:12:00',
-    created_at:     '2026-03-01 09:10:05',
-    // 연결 정보
-    defect: 'POTHOLE', grade: 'GRADE_1', segment: '경부고속도로 오산-천안 구간',
-    maintenance_id: 'maint-001', maintenance_type: '전면 재시공', maintenance_status: 'COMPLETED',
-  },
-  {
-    id: 'alert-002',
-    inspection_event_id: 'insp-002',
-    type: 'MONITORING',
-    status: 'ACKNOWLEDGED',
-    sent_at:        '2026-03-01 10:20:10',
-    acknowledged_at:'2026-03-01 10:35:00',
-    created_at:     '2026-03-01 10:20:05',
-    defect: 'CRACK', grade: 'GRADE_2', segment: '1번 국도 수원-안양 구간',
-    maintenance_id: 'maint-002', maintenance_type: '균열 실링', maintenance_status: 'IN_PROGRESS',
-  },
-  {
-    id: 'alert-003',
-    inspection_event_id: 'insp-003',
-    type: 'NEED_JUDGEMENT',
-    status: 'SENT',
-    sent_at:        '2026-03-01 11:05:10',
-    acknowledged_at: null,
-    created_at:     '2026-03-01 11:05:06',
-    defect: 'SUBSIDENCE', grade: 'GRADE_3', segment: '지방도 317호선 광주 1구간',
-    maintenance_id: 'maint-003', maintenance_type: '패칭', maintenance_status: 'SCHEDULED',
-  },
-  {
-    id: 'alert-004',
-    inspection_event_id: 'insp-005',
-    type: 'URGENT',
-    status: 'SENT',
-    sent_at:        '2026-03-03 14:30:10',
-    acknowledged_at: null,
-    created_at:     '2026-03-03 14:30:05',
-    defect: 'RUTTING', grade: 'GRADE_1', segment: '경부고속도로 오산-천안 구간',
-    maintenance_id: 'maint-004', maintenance_type: '재포장', maintenance_status: 'CANCELLED',
-  },
-  {
-    id: 'alert-005',
-    inspection_event_id: 'insp-006',
-    type: 'MONITORING',
-    status: 'PENDING',
-    sent_at: null,
-    acknowledged_at: null,
-    created_at: '2026-03-04 09:00:05',
-    defect: 'RAVELING', grade: 'GRADE_2', segment: '1번 국도 수원-안양 구간',
-    maintenance_id: 'maint-006', maintenance_type: '패칭', maintenance_status: 'FAILED',
-  },
-  {
-    id: 'alert-006',
-    inspection_event_id: 'insp-007',
-    type: 'NEED_JUDGEMENT',
-    status: 'PENDING',
-    sent_at: null,
-    acknowledged_at: null,
-    created_at: '2026-03-04 16:00:05',
-    defect: 'OTHER', grade: 'GRADE_3', segment: '지방도 317호선 광주 1구간',
-    maintenance_id: null, maintenance_type: null, maintenance_status: null,
-  },
-  {
-    id: 'alert-007',
-    inspection_event_id: 'insp-007',
-    type: 'OTHER',
-    status: 'ACKNOWLEDGED',
-    sent_at:        '2026-03-04 16:00:30',
-    acknowledged_at:'2026-03-04 16:10:00',
-    created_at:     '2026-03-04 16:00:20',
-    defect: 'OTHER', grade: 'GRADE_3', segment: '지방도 317호선 광주 1구간',
-    maintenance_id: null, maintenance_type: null, maintenance_status: null,
-  },
-];
-
 // ── Config ────────────────────────────────────────────────────────
-const TYPE_ICON = { URGENT: '🚨', MONITORING: '👁', NEED_JUDGEMENT: '🔍', OTHER: '📋' };
-const TYPE_LABEL = { URGENT: 'URGENT', MONITORING: 'MONITORING', NEED_JUDGEMENT: 'NEED_JUDGEMENT', OTHER: 'OTHER' };
-const TYPE_COLOR = { URGENT: '#ef4444', MONITORING: '#3b82f6', NEED_JUDGEMENT: '#f59e0b', OTHER: '#8b5cf6' };
+const API = '/api/v1/alerts';
+const TYPE_ICON        = { URGENT: '🚨', MONITORING: '👁', NEED_JUDGEMENT: '🔍', OTHER: '📋' };
+const TYPE_COLOR       = { URGENT: '#ef4444', MONITORING: '#3b82f6', NEED_JUDGEMENT: '#f59e0b', OTHER: '#8b5cf6' };
 const TYPE_BADGE_CLASS = { URGENT: 'tb-urgent', MONITORING: 'tb-monitoring', NEED_JUDGEMENT: 'tb-need-judge', OTHER: 'tb-other' };
 const STATUS_BADGE_CLASS = { PENDING: 'sb-pending', SENT: 'sb-sent', ACKNOWLEDGED: 'sb-acknowledged', RESOLVED: 'sb-resolved' };
-const STATUS_DOT = { PENDING: '#475569', SENT: '#3b82f6', ACKNOWLEDGED: '#22c55e', RESOLVED: '#334155' };
+const STATUS_DOT   = { PENDING: '#475569', SENT: '#3b82f6', ACKNOWLEDGED: '#22c55e', RESOLVED: '#334155' };
 const STATUS_LABEL = { PENDING: '발송 대기', SENT: '발송 완료 · 미확인', ACKNOWLEDGED: '확인됨', RESOLVED: '해결됨' };
 const DEFECT_LABEL = { POTHOLE: '포트홀', CRACK: '균열', SUBSIDENCE: '침하', RUTTING: '바퀴자국', RAVELING: '골재 탈리', OTHER: '기타' };
+const MAINT_TYPE_LABEL   = { PATCHING: '패칭', CRACK_SEALING: '균열 실링', RESURFACING: '재포장', RECONSTRUCTION: '전면 재시공', OTHER: '기타' };
 const MAINT_STATUS_COLOR = { COMPLETED:'#22c55e', IN_PROGRESS:'#3b82f6', SCHEDULED:'#f59e0b', CANCELLED:'#64748b', FAILED:'#ef4444', PENDING:'#475569' };
 
 // ── State ─────────────────────────────────────────────────────────
+let allAlerts  = [];
 let activeTab    = 'ALL';
 let activeStatus = 'ALL';
 let selectedId   = null;
+let loading      = false;
+
+// ── API ───────────────────────────────────────────────────────────
+async function fetchAlerts() {
+  loading = true;
+  setLoading(true);
+  try {
+    const res = await fetch(`${API}?size=200&sort=createdAt,desc`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const page = await res.json();
+    allAlerts = page.content;
+    render();
+  } catch (e) {
+    document.getElementById('alert-list').innerHTML =
+      `<div style="padding:32px;text-align:center;font-size:0.75rem;color:#ef4444">데이터 로딩 실패: ${e.message}</div>`;
+  } finally {
+    loading = false;
+    setLoading(false);
+  }
+}
+
+async function patchAlert(id, action) {
+  const res = await fetch(`${API}/${id}/${action}`, { method: 'PATCH' });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || `HTTP ${res.status}`);
+  }
+}
+
+function setLoading(on) {
+  document.getElementById('result-count').textContent = on ? '…' : '';
+}
 
 // ── Filter ────────────────────────────────────────────────────────
 function getFiltered() {
-  return alerts.filter(a => {
-    if (activeTab !== 'ALL' && a.type !== activeTab) return false;
+  return allAlerts.filter(a => {
+    if (activeTab !== 'ALL' && a.alertType !== activeTab) return false;
     if (activeStatus !== 'ALL' && a.status !== activeStatus) return false;
     return true;
   });
+}
+
+// ── Helpers ───────────────────────────────────────────────────────
+function fmtTime(iso) {
+  if (!iso) return '—';
+  return iso.replace('T', ' ').slice(0, 16);
+}
+
+function segmentName(a) {
+  return a.roadSegment?.name ?? '도로 외 지역';
 }
 
 // ── Render ────────────────────────────────────────────────────────
 function render() {
   const filtered = getFiltered();
 
-  // KPI
-  const urgentSent = alerts.filter(a => a.type === 'URGENT' && a.status === 'SENT').length;
-  const pending    = alerts.filter(a => a.status === 'PENDING').length;
-  const sent       = alerts.filter(a => a.status === 'SENT').length;
-  const done       = alerts.filter(a => a.status === 'ACKNOWLEDGED' || a.status === 'RESOLVED').length;
-  document.getElementById('kpi-urgent-sent').textContent = urgentSent;
-  document.getElementById('kpi-pending').textContent     = pending;
-  document.getElementById('kpi-sent').textContent        = sent;
-  document.getElementById('kpi-done').textContent        = done;
+  // KPI (전체 데이터 기준)
+  document.getElementById('kpi-urgent-sent').textContent =
+    allAlerts.filter(a => a.alertType === 'URGENT' && a.status === 'SENT').length;
+  document.getElementById('kpi-pending').textContent =
+    allAlerts.filter(a => a.status === 'PENDING').length;
+  document.getElementById('kpi-sent').textContent =
+    allAlerts.filter(a => a.status === 'SENT').length;
+  document.getElementById('kpi-done').textContent =
+    allAlerts.filter(a => a.status === 'ACKNOWLEDGED' || a.status === 'RESOLVED').length;
 
   // Tab counts
-  const types = ['URGENT', 'MONITORING', 'NEED_JUDGEMENT', 'OTHER'];
-  document.getElementById('tc-all').textContent = alerts.length;
-  types.forEach(t => {
+  document.getElementById('tc-all').textContent = allAlerts.length;
+  ['URGENT', 'MONITORING', 'NEED_JUDGEMENT', 'OTHER'].forEach(t => {
     const el = document.getElementById(`tc-${t === 'NEED_JUDGEMENT' ? 'need' : t.toLowerCase()}`);
-    if (el) el.textContent = alerts.filter(a => a.type === t).length;
+    if (el) el.textContent = allAlerts.filter(a => a.alertType === t).length;
   });
 
   // Urgent unacked panel
-  const urgentUnacked = alerts.filter(a => a.type === 'URGENT' && a.status === 'SENT');
+  const urgentUnacked = allAlerts.filter(a => a.alertType === 'URGENT' && a.status === 'SENT');
   const urgentList = document.getElementById('urgent-list');
   if (urgentUnacked.length === 0) {
     urgentList.innerHTML = '<div style="padding:20px 16px;text-align:center;font-size:0.72rem;color:#14532d">✓ 미확인 긴급 알림 없음</div>';
@@ -483,11 +444,11 @@ function render() {
     urgentList.innerHTML = urgentUnacked.map(a => `
       <div class="urgent-item" onclick="openDrawer('${a.id}')">
         <div class="urgent-item-top">
-          <span class="urgent-item-title">${DEFECT_LABEL[a.defect] || a.defect}</span>
-          <span class="urgent-item-time">${a.sent_at}</span>
+          <span class="urgent-item-title">${DEFECT_LABEL[a.defectType] || a.defectType || '—'}</span>
+          <span class="urgent-item-time">${fmtTime(a.sentAt)}</span>
         </div>
-        <p class="urgent-item-meta">${a.segment}</p>
-        <p class="urgent-item-meta mono" style="margin-top:2px">${a.inspection_event_id}</p>
+        <p class="urgent-item-meta">${segmentName(a)}</p>
+        <p class="urgent-item-meta" style="margin-top:2px;font-size:0.6rem;color:#7f1d1d">PCI ${a.pciScore ?? '—'}</p>
       </div>
     `).join('');
   }
@@ -500,26 +461,25 @@ function render() {
     return;
   }
 
-  // Sort: PENDING first, then SENT, then ACKNOWLEDGED, then RESOLVED
   const statusOrder = { PENDING: 0, SENT: 1, ACKNOWLEDGED: 2, RESOLVED: 3 };
   const sorted = [...filtered].sort((a, b) => statusOrder[a.status] - statusOrder[b.status]);
 
   listEl.innerHTML = sorted.map(a => `
     <div class="alert-item ${selectedId === a.id ? 'selected' : ''}" onclick="openDrawer('${a.id}')">
-      <div class="alert-type-bar" style="background:${TYPE_COLOR[a.type]}"></div>
+      <div class="alert-type-bar" style="background:${TYPE_COLOR[a.alertType]}"></div>
       <div class="alert-item-body">
-        <div class="alert-icon">${TYPE_ICON[a.type]}</div>
+        <div class="alert-icon">${TYPE_ICON[a.alertType]}</div>
         <div class="alert-main">
           <div class="alert-title-row">
-            <span class="alert-title">${a.segment}</span>
-            <span class="type-badge ${TYPE_BADGE_CLASS[a.type]}">${TYPE_LABEL[a.type]}</span>
+            <span class="alert-title">${segmentName(a)}</span>
+            <span class="type-badge ${TYPE_BADGE_CLASS[a.alertType]}">${a.alertType}</span>
           </div>
-          <p class="alert-meta">${DEFECT_LABEL[a.defect] || '—'} · ${a.grade}</p>
-          <p class="alert-link">${a.inspection_event_id} · ${a.id}</p>
+          <p class="alert-meta">${DEFECT_LABEL[a.defectType] || '—'} · PCI ${a.pciScore ?? '—'}</p>
+          <p class="alert-link mono">${a.id}</p>
         </div>
         <div class="alert-right">
           <span class="status-badge ${STATUS_BADGE_CLASS[a.status]}">${a.status}</span>
-          <span class="alert-time">${(a.sent_at || a.created_at).slice(0, 16)}</span>
+          <span class="alert-time">${fmtTime(a.sentAt || a.createdAt)}</span>
         </div>
       </div>
     </div>
@@ -529,20 +489,29 @@ function render() {
 // ── Drawer ────────────────────────────────────────────────────────
 function openDrawer(id) {
   selectedId = id;
-  const a = alerts.find(x => x.id === id);
+  const a = allAlerts.find(x => x.id === id);
   if (!a) return;
 
-  document.getElementById('drawer-title').textContent = `${TYPE_ICON[a.type]} ${TYPE_LABEL[a.type]} · ${a.id}`;
+  document.getElementById('drawer-title').textContent =
+    `${TYPE_ICON[a.alertType]} ${a.alertType} · 상세`;
 
-  // status timeline
+  renderDrawerBody(a);
+
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('drawer').classList.add('open');
+  render();
+}
+
+function renderDrawerBody(a) {
+  const order  = ['PENDING', 'SENT', 'ACKNOWLEDGED', 'RESOLVED'];
+  const curIdx = order.indexOf(a.status);
+
   const steps = [
-    { key: 'PENDING',      label: '알림 생성 · 발송 대기', time: a.created_at },
-    { key: 'SENT',         label: '발송 완료',             time: a.sent_at },
-    { key: 'ACKNOWLEDGED', label: '담당자 확인',           time: a.acknowledged_at },
+    { key: 'PENDING',      label: '알림 생성 · 발송 대기', time: a.createdAt },
+    { key: 'SENT',         label: '발송 완료',             time: a.sentAt },
+    { key: 'ACKNOWLEDGED', label: '담당자 확인',           time: a.acknowledgedAt },
     { key: 'RESOLVED',     label: '해결 완료',             time: null },
   ];
-  const order = ['PENDING', 'SENT', 'ACKNOWLEDGED', 'RESOLVED'];
-  const curIdx = order.indexOf(a.status);
 
   const tlHTML = steps.map((step, i) => {
     const reached = i <= curIdx;
@@ -552,20 +521,20 @@ function openDrawer(id) {
         <div class="stl-dot" style="background:${color}"></div>
         <div class="stl-body">
           <p class="stl-label" style="color:${reached ? '#cbd5e1' : '#475569'}">${step.label}</p>
-          <p class="stl-time">${step.time || (reached ? '완료' : '—')}</p>
+          <p class="stl-time">${fmtTime(step.time) || (reached ? '완료' : '—')}</p>
         </div>
       </div>
     `;
   }).join('');
 
-  // connected flow
-  const maintNode = a.maintenance_id ? `
+  const m = a.maintenance;
+  const maintNode = m ? `
     <div class="flow-arrow">↓</div>
-    <div class="flow-node" style="border-color:${MAINT_STATUS_COLOR[a.maintenance_status] || '#2d3148'}22">
+    <div class="flow-node" style="border-color:${MAINT_STATUS_COLOR[m.status] || '#2d3148'}44">
       <div class="flow-node-icon">🔧</div>
       <div class="flow-node-body">
-        <p class="flow-node-title">${a.maintenance_type}</p>
-        <p class="flow-node-sub">${a.maintenance_id} · <span style="color:${MAINT_STATUS_COLOR[a.maintenance_status]}">${a.maintenance_status}</span></p>
+        <p class="flow-node-title">${MAINT_TYPE_LABEL[m.maintenanceType] || m.maintenanceType}</p>
+        <p class="flow-node-sub">우선순위: ${m.priority} · <span style="color:${MAINT_STATUS_COLOR[m.status]}">${m.status}</span></p>
       </div>
     </div>
   ` : `
@@ -574,18 +543,40 @@ function openDrawer(id) {
       <div class="flow-node-icon" style="opacity:0.4">🔧</div>
       <div class="flow-node-body">
         <p class="flow-node-title" style="color:#475569">유지보수 미연결</p>
-        <p class="flow-node-sub">작업 계획 수립 필요</p>
+        <p class="flow-node-sub">도로 구간 외 탐측 또는 작업 계획 미수립</p>
       </div>
     </div>
   `;
 
+  // 상태 전이 액션 버튼
+  let actionHTML = '';
+  if (a.status === 'SENT') {
+    actionHTML = `
+      <button onclick="doAcknowledge('${a.id}')" style="
+        width:100%;padding:10px;border-radius:8px;border:1px solid #14532d;
+        background:#05260e55;color:#4ade80;font-size:0.78rem;font-weight:600;
+        cursor:pointer;font-family:inherit;transition:opacity 0.15s;
+      ">✓ 확인 처리 (ACKNOWLEDGED)</button>
+    `;
+  } else if (a.status === 'ACKNOWLEDGED') {
+    actionHTML = `
+      <button onclick="doResolve('${a.id}')" style="
+        width:100%;padding:10px;border-radius:8px;border:1px solid #1e40af;
+        background:#1e3a5f55;color:#60a5fa;font-size:0.78rem;font-weight:600;
+        cursor:pointer;font-family:inherit;transition:opacity 0.15s;
+      ">✓ 해결 완료 처리 (RESOLVED)</button>
+    `;
+  }
+
   document.getElementById('drawer-body').innerHTML = `
+
+    ${actionHTML ? `<div class="detail-section">${actionHTML}</div>` : ''}
 
     <div class="detail-section">
       <p class="detail-section-title">알림 정보</p>
       <div class="detail-row">
         <span class="detail-key">알림 유형</span>
-        <span class="detail-val"><span class="type-badge ${TYPE_BADGE_CLASS[a.type]}">${TYPE_LABEL[a.type]}</span></span>
+        <span class="detail-val"><span class="type-badge ${TYPE_BADGE_CLASS[a.alertType]}">${a.alertType}</span></span>
       </div>
       <div class="detail-row">
         <span class="detail-key">현재 상태</span>
@@ -593,15 +584,23 @@ function openDrawer(id) {
       </div>
       <div class="detail-row">
         <span class="detail-key">결함 유형</span>
-        <span class="detail-val">${DEFECT_LABEL[a.defect] || '—'}</span>
+        <span class="detail-val">${DEFECT_LABEL[a.defectType] || '—'}</span>
       </div>
       <div class="detail-row">
-        <span class="detail-key">탐측 등급</span>
-        <span class="detail-val">${a.grade}</span>
+        <span class="detail-key">PCI 스코어</span>
+        <span class="detail-val">${a.pciScore ?? '—'}</span>
       </div>
       <div class="detail-row">
         <span class="detail-key">도로 구간</span>
-        <span class="detail-val">${a.segment}</span>
+        <span class="detail-val">${a.roadSegment ? `${a.roadSegment.name} (${a.roadSegment.segmentCode})` : '도로 외 지역'}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">탐측 시각</span>
+        <span class="detail-val">${fmtTime(a.detectedAt)}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">알림 ID</span>
+        <span class="detail-val mono">${a.id}</span>
       </div>
     </div>
 
@@ -611,16 +610,16 @@ function openDrawer(id) {
         <div class="flow-node" style="border-color:#6c7aff44">
           <div class="flow-node-icon">📡</div>
           <div class="flow-node-body">
-            <p class="flow-node-title">${DEFECT_LABEL[a.defect] || '기타'} 탐측</p>
-            <p class="flow-node-sub">${a.inspection_event_id} · ${a.grade}</p>
+            <p class="flow-node-title">${DEFECT_LABEL[a.defectType] || '기타'} 탐측</p>
+            <p class="flow-node-sub">PCI ${a.pciScore ?? '—'} · ${fmtTime(a.detectedAt)}</p>
           </div>
         </div>
         <div class="flow-arrow">↓</div>
-        <div class="flow-node" style="border-color:${TYPE_COLOR[a.type]}44">
-          <div class="flow-node-icon">${TYPE_ICON[a.type]}</div>
+        <div class="flow-node" style="border-color:${TYPE_COLOR[a.alertType]}44">
+          <div class="flow-node-icon">${TYPE_ICON[a.alertType]}</div>
           <div class="flow-node-body">
-            <p class="flow-node-title">${TYPE_LABEL[a.type]} 알림 발송</p>
-            <p class="flow-node-sub">${a.id} · <span style="color:${STATUS_DOT[a.status]}">${STATUS_LABEL[a.status]}</span></p>
+            <p class="flow-node-title">${a.alertType} 알림</p>
+            <p class="flow-node-sub"><span style="color:${STATUS_DOT[a.status]}">${STATUS_LABEL[a.status]}</span></p>
           </div>
         </div>
         ${maintNode}
@@ -633,10 +632,29 @@ function openDrawer(id) {
     </div>
 
   `;
+}
 
-  document.getElementById('overlay').classList.add('open');
-  document.getElementById('drawer').classList.add('open');
-  render();
+async function doAcknowledge(id) {
+  try {
+    await patchAlert(id, 'acknowledge');
+    await fetchAlerts();
+    // 갱신된 데이터로 drawer 재렌더
+    const updated = allAlerts.find(a => a.id === id);
+    if (updated) renderDrawerBody(updated);
+  } catch (e) {
+    alert(`확인 처리 실패: ${e.message}`);
+  }
+}
+
+async function doResolve(id) {
+  try {
+    await patchAlert(id, 'resolve');
+    await fetchAlerts();
+    const updated = allAlerts.find(a => a.id === id);
+    if (updated) renderDrawerBody(updated);
+  } catch (e) {
+    alert(`해결 처리 실패: ${e.message}`);
+  }
 }
 
 function closeDrawer() {
@@ -666,7 +684,7 @@ document.querySelectorAll('[data-filter]').forEach(btn => {
 });
 
 // ── Init ─────────────────────────────────────────────────────────
-render();
+fetchAlerts();
 </script>
 </body>
 </html>
