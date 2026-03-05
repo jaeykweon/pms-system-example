@@ -83,172 +83,175 @@ VALUES
     ('00000003-0000-0000-0000-000000000001',
      'e1000000-0000-0000-0000-000000000001',
      'inspection-events', 0, 1001,
-     '{"device_code":"DEV-SEOUL-001","detected_at":"2026-03-01T09:10:00+09:00","lat":37.12,"lon":127.02,"defect_type":"POTHOLE","grade":"GRADE_1","confidence":0.9721}',
+     '{"deviceCode":"DEV-SEOUL-001","detectedAt":"2026-03-01T09:10:00+09:00","latitude":37.12,"longitude":127.02,"defectType":"POTHOLE","pciScore":18.50,"confidenceScore":0.9721,"sensorData":{"accel_x":2.31,"accel_y":0.12,"accel_z":-9.91,"vibration_rms":1.87,"speed_kmh":72}}',
      'PROCESSED', 0, NULL, '2026-03-01 09:10:05+09'),
 
     ('00000003-0000-0000-0000-000000000002',
      'e1000000-0000-0000-0000-000000000002',
      'inspection-events', 0, 1002,
-     '{"device_code":"DEV-SEOUL-001","detected_at":"2026-03-01T10:20:00+09:00","lat":37.29,"lon":126.99,"defect_type":"CRACK","grade":"GRADE_2","confidence":0.8134}',
+     '{"deviceCode":"DEV-SEOUL-001","detectedAt":"2026-03-01T10:20:00+09:00","latitude":37.29,"longitude":126.99,"defectType":"CRACK","pciScore":35.00,"confidenceScore":0.8134,"sensorData":{"accel_x":0.45,"accel_y":0.08,"accel_z":-9.81,"vibration_rms":0.43,"speed_kmh":55}}',
      'PROCESSED', 0, NULL, '2026-03-01 10:20:04+09'),
 
     ('00000003-0000-0000-0000-000000000003',
      'e1000000-0000-0000-0000-000000000003',
      'inspection-events', 1, 501,
-     '{"device_code":"DEV-SEOUL-001","detected_at":"2026-03-01T11:05:00+09:00","lat":37.44,"lon":127.26,"defect_type":"SUBSIDENCE","grade":"GRADE_3","confidence":0.6580}',
+     '{"deviceCode":"DEV-SEOUL-001","detectedAt":"2026-03-01T11:05:00+09:00","latitude":37.44,"longitude":127.26,"defectType":"SUBSIDENCE","pciScore":62.00,"confidenceScore":0.6580,"sensorData":{"accel_x":0.21,"accel_y":0.05,"accel_z":-9.78,"vibration_rms":0.28,"speed_kmh":40}}',
      'PROCESSED', 0, NULL, '2026-03-01 11:05:06+09'),
 
     ('00000003-0000-0000-0000-000000000004',
      'e1000000-0000-0000-0000-000000000004',
      'inspection-events', 0, 1003,
-     '{"device_code":"DEV-SEOUL-001","detected_at":"2026-03-02T08:45:00+09:00","lat":37.50,"lon":127.028,"defect_type":null,"grade":null,"confidence":0.9900}',
+     '{"deviceCode":"DEV-SEOUL-001","detectedAt":"2026-03-02T08:45:00+09:00","latitude":37.50,"longitude":127.028,"defectType":null,"pciScore":82.00,"confidenceScore":0.9900,"sensorData":{"accel_x":0.02,"accel_y":0.01,"accel_z":-9.80,"vibration_rms":0.05,"speed_kmh":30}}',
      'PROCESSED', 0, NULL, '2026-03-02 08:45:03+09'),
 
     ('00000003-0000-0000-0000-000000000005',
      'e1000000-0000-0000-0000-000000000005',
      'inspection-events', 0, 1004,
-     '{"device_code":"DEV-SEOUL-001","detected_at":"2026-03-03T14:30:00+09:00","lat":37.15,"lon":127.03,"defect_type":"RUTTING","grade":"GRADE_1","confidence":0.8857}',
+     '{"deviceCode":"DEV-SEOUL-001","detectedAt":"2026-03-03T14:30:00+09:00","latitude":37.15,"longitude":127.03,"defectType":"RUTTING","pciScore":21.00,"confidenceScore":0.8857,"sensorData":{"accel_x":1.65,"accel_y":0.22,"accel_z":-9.85,"vibration_rms":1.21,"speed_kmh":68}}',
      'PROCESSED', 0, NULL, '2026-03-03 14:30:08+09'),
 
     ('00000003-0000-0000-0000-000000000006',
      'e1000000-0000-0000-0000-000000000006',
      'inspection-events', 1, 502,
-     '{"device_code":"DEV-SEOUL-001","detected_at":"2026-03-04T09:00:00+09:00","lat":37.33,"lon":126.98,"defect_type":"RAVELING","grade":"GRADE_2","confidence":0.7423}',
+     '{"deviceCode":"DEV-SEOUL-001","detectedAt":"2026-03-04T09:00:00+09:00","latitude":37.33,"longitude":126.98,"defectType":"RAVELING","pciScore":45.00,"confidenceScore":0.7423,"sensorData":{"accel_x":0.38,"accel_y":0.11,"accel_z":-9.82,"vibration_rms":0.35,"speed_kmh":50}}',
      'PROCESSED', 0, NULL, '2026-03-04 09:00:05+09'),
 
+    -- 도로 외 지역 탐측 (road_segment 매핑 불가) → alert 생성되나 maintenance_record 없음
     ('00000003-0000-0000-0000-000000000007',
      'e1000000-0000-0000-0000-000000000007',
      'inspection-events', 0, 1005,
-     '{"device_code":"DEV-SEOUL-001","detected_at":"2026-03-04T16:00:00+09:00","lat":37.46,"lon":127.28,"defect_type":"OTHER","grade":"GRADE_3","confidence":0.5210}',
+     '{"deviceCode":"DEV-SEOUL-001","detectedAt":"2026-03-04T16:00:00+09:00","latitude":37.55,"longitude":127.10,"defectType":"OTHER","pciScore":63.00,"confidenceScore":0.5210,"sensorData":{"accel_x":0.15,"accel_y":0.04,"accel_z":-9.79,"vibration_rms":0.19,"speed_kmh":38}}',
      'PROCESSED', 0, NULL, '2026-03-04 16:00:07+09'),
 
     -- PROCESSED: 중복 idempotency_key로 재수신 → DUPLICATED inspection_event 생성
     ('00000003-0000-0000-0000-000000000008',
      'e1000000-0000-0000-0000-000000000008',
      'inspection-events', 0, 1006,
-     '{"device_code":"DEV-SEOUL-001","detected_at":"2026-03-05T07:55:00+09:00","lat":37.12,"lon":127.02,"defect_type":"POTHOLE","grade":"GRADE_1","confidence":0.9721}',
+     '{"deviceCode":"DEV-SEOUL-001","detectedAt":"2026-03-05T07:55:00+09:00","latitude":37.12,"longitude":127.02,"defectType":"POTHOLE","pciScore":18.50,"confidenceScore":0.9721,"sensorData":{"accel_x":2.31,"accel_y":0.12,"accel_z":-9.91,"vibration_rms":1.87,"speed_kmh":72}}',
      'PROCESSED', 0, NULL, '2026-03-05 07:55:04+09'),
 
     -- PENDING: 수신 완료, 처리 대기 중
     ('00000003-0000-0000-0000-000000000009',
      'e1000000-0000-0000-0000-000000000009',
      'inspection-events', 2, 201,
-     '{"device_code":"DEV-SEOUL-001","detected_at":"2026-03-05T08:00:00+09:00","lat":37.51,"lon":127.029,"defect_type":"CRACK","grade":"GRADE_2","confidence":0.7900}',
+     '{"deviceCode":"DEV-SEOUL-001","detectedAt":"2026-03-05T08:00:00+09:00","latitude":37.51,"longitude":127.029,"defectType":"CRACK","pciScore":38.00,"confidenceScore":0.7900,"sensorData":{"accel_x":0.55,"accel_y":0.09,"accel_z":-9.83,"vibration_rms":0.50,"speed_kmh":45}}',
      'PENDING', 0, NULL, NULL),
 
     -- PROCESSING: 현재 처리 중 (분산 환경에서 다른 인스턴스가 처리 중)
     ('00000003-0000-0000-0000-000000000010',
      'e1000000-0000-0000-0000-000000000010',
      'inspection-events', 2, 202,
-     '{"device_code":"DEV-SEOUL-001","detected_at":"2026-03-05T08:10:00+09:00","lat":37.20,"lon":127.04,"defect_type":"CRACK","grade":"GRADE_1","confidence":0.9100}',
+     '{"deviceCode":"DEV-SEOUL-001","detectedAt":"2026-03-05T08:10:00+09:00","latitude":37.20,"longitude":127.04,"defectType":"CRACK","pciScore":20.00,"confidenceScore":0.9100,"sensorData":{"accel_x":1.80,"accel_y":0.18,"accel_z":-9.88,"vibration_rms":1.45,"speed_kmh":60}}',
      'PROCESSING', 0, NULL, NULL),
 
     -- FAILED: 처리 실패 (retry_count 초과, DLQ 처리 대상)
     ('00000003-0000-0000-0000-000000000011',
      'e1000000-0000-0000-0000-000000000011',
      'inspection-events', 1, 503,
-     '{"device_code":"DEV-SEOUL-001","detected_at":"2026-03-04T22:00:00+09:00","lat":37.47,"lon":127.27,"defect_type":"CRACK","grade":"GRADE_1","confidence":0.8800}',
+     '{"deviceCode":"DEV-SEOUL-001","detectedAt":"2026-03-04T22:00:00+09:00","latitude":37.47,"longitude":127.27,"defectType":"CRACK","pciScore":19.00,"confidenceScore":0.8800,"sensorData":{"accel_x":1.92,"accel_y":0.20,"accel_z":-9.87,"vibration_rms":1.60,"speed_kmh":65}}',
      'FAILED', 3, 'Road segment mapping failed: no segment found within 100m of given coordinates', NULL);
 
 
 -- ============================================================
 -- inspection_events
--- inspection_grade: GRADE_1 / GRADE_2 / GRADE_3 / NULL(정상)
+-- pci_score 기반 등급:
+--   VERY_POOR(0~39) / POOR(40~54) / FAIR(55~69) / GOOD(70~84) / EXCELLENT(85~100)
 -- defect_type: CRACK / POTHOLE / SUBSIDENCE / RUTTING / RAVELING / OTHER / NULL(정상)
 -- event_status: RECEIVED / PROCESSING / PROCESSED / DUPLICATED
 -- ============================================================
-INSERT INTO inspection_events (id, inbox_event_id, device_id, road_segment_id, grade, defect_type, confidence_score, location, sensor_data, image_url, detected_at, received_at, status)
+INSERT INTO inspection_events (id, inbox_event_id, device_id, road_segment_id, defect_type, confidence_score, pci_score, location, sensor_data, image_url, detected_at, received_at, status)
 VALUES
-    -- GRADE_1 + POTHOLE, PROCESSED (조치 완료)
+    -- pci=18.50 (VERY_POOR) + POTHOLE, PROCESSED → Alert:URGENT, Maintenance:RECONSTRUCTION/URGENT
     ('00000004-0000-0000-0000-000000000001',
      '00000003-0000-0000-0000-000000000001',
      '00000001-0000-0000-0000-000000000001',
      '00000002-0000-0000-0000-000000000001',
-     'GRADE_1', 'POTHOLE', 0.9721,
+     'POTHOLE', 0.9721, 18.50,
      ST_GeomFromText('POINT(127.02 37.12)', 4326),
      '{"accel_x": 2.31, "accel_y": 0.12, "accel_z": -9.91, "vibration_rms": 1.87, "speed_kmh": 72}',
      NULL,
      '2026-03-01 09:10:00+09', '2026-03-01 09:10:01+09',
      'PROCESSED'),
 
-    -- GRADE_2 + CRACK, PROCESSED
+    -- pci=35.00 (VERY_POOR) + CRACK, PROCESSED → Alert:NEED_JUDGEMENT, Maintenance:RESURFACING/HIGH
     ('00000004-0000-0000-0000-000000000002',
      '00000003-0000-0000-0000-000000000002',
      '00000001-0000-0000-0000-000000000001',
      '00000002-0000-0000-0000-000000000002',
-     'GRADE_2', 'CRACK', 0.8134,
+     'CRACK', 0.8134, 35.00,
      ST_GeomFromText('POINT(126.99 37.29)', 4326),
      '{"accel_x": 0.45, "accel_y": 0.08, "accel_z": -9.81, "vibration_rms": 0.43, "speed_kmh": 55}',
      NULL,
      '2026-03-01 10:20:00+09', '2026-03-01 10:20:01+09',
      'PROCESSED'),
 
-    -- GRADE_3 + SUBSIDENCE, PROCESSED
+    -- pci=62.00 (FAIR) + SUBSIDENCE, PROCESSED → Alert:MONITORING, Maintenance:CRACK_SEALING/LOW
     ('00000004-0000-0000-0000-000000000003',
      '00000003-0000-0000-0000-000000000003',
      '00000001-0000-0000-0000-000000000001',
      '00000002-0000-0000-0000-000000000003',
-     'GRADE_3', 'SUBSIDENCE', 0.6580,
+     'SUBSIDENCE', 0.6580, 62.00,
      ST_GeomFromText('POINT(127.26 37.44)', 4326),
      '{"accel_x": 0.21, "accel_y": 0.05, "accel_z": -9.78, "vibration_rms": 0.28, "speed_kmh": 40}',
      NULL,
      '2026-03-01 11:05:00+09', '2026-03-01 11:05:02+09',
      'PROCESSED'),
 
-    -- NULL grade (정상 판정, 이상 없음) + NULL defect_type
+    -- pci=82.00 (GOOD) + NULL defect, PROCESSED → Alert 없음, Maintenance 없음
     ('00000004-0000-0000-0000-000000000004',
      '00000003-0000-0000-0000-000000000004',
      '00000001-0000-0000-0000-000000000001',
      '00000002-0000-0000-0000-000000000004',
-     NULL, NULL, 0.9900,
+     NULL, 0.9900, 82.00,
      ST_GeomFromText('POINT(127.028 37.50)', 4326),
      '{"accel_x": 0.02, "accel_y": 0.01, "accel_z": -9.80, "vibration_rms": 0.05, "speed_kmh": 30}',
      NULL,
      '2026-03-02 08:45:00+09', '2026-03-02 08:45:01+09',
      'PROCESSED'),
 
-    -- GRADE_1 + RUTTING, PROCESSING (처리 중)
+    -- pci=21.00 (VERY_POOR) + RUTTING, PROCESSING → Alert:URGENT, Maintenance:RECONSTRUCTION/URGENT
     ('00000004-0000-0000-0000-000000000005',
      '00000003-0000-0000-0000-000000000005',
      '00000001-0000-0000-0000-000000000001',
      '00000002-0000-0000-0000-000000000001',
-     'GRADE_1', 'RUTTING', 0.8857,
+     'RUTTING', 0.8857, 21.00,
      ST_GeomFromText('POINT(127.03 37.15)', 4326),
      '{"accel_x": 1.65, "accel_y": 0.22, "accel_z": -9.85, "vibration_rms": 1.21, "speed_kmh": 68}',
      'https://storage.example.com/images/insp-005.jpg',
      '2026-03-03 14:30:00+09', '2026-03-03 14:30:02+09',
      'PROCESSING'),
 
-    -- GRADE_2 + RAVELING, RECEIVED (방금 수신됨)
+    -- pci=45.00 (POOR) + RAVELING, RECEIVED → Alert:NEED_JUDGEMENT, Maintenance:PATCHING/MEDIUM
     ('00000004-0000-0000-0000-000000000006',
      '00000003-0000-0000-0000-000000000006',
      '00000001-0000-0000-0000-000000000001',
      '00000002-0000-0000-0000-000000000002',
-     'GRADE_2', 'RAVELING', 0.7423,
+     'RAVELING', 0.7423, 45.00,
      ST_GeomFromText('POINT(126.98 37.33)', 4326),
      '{"accel_x": 0.38, "accel_y": 0.11, "accel_z": -9.82, "vibration_rms": 0.35, "speed_kmh": 50}',
      NULL,
      '2026-03-04 09:00:00+09', '2026-03-04 09:00:01+09',
      'RECEIVED'),
 
-    -- GRADE_3 + OTHER, RECEIVED
+    -- pci=63.00 (FAIR) + OTHER, RECEIVED, road_segment=NULL (도로 외 지역)
+    -- → Alert:MONITORING 생성되나 maintenance_record 없음 (road_segment 매핑 불가)
     ('00000004-0000-0000-0000-000000000007',
      '00000003-0000-0000-0000-000000000007',
      '00000001-0000-0000-0000-000000000001',
-     '00000002-0000-0000-0000-000000000003',
-     'GRADE_3', 'OTHER', 0.5210,
-     ST_GeomFromText('POINT(127.28 37.46)', 4326),
+     NULL,
+     'OTHER', 0.5210, 63.00,
+     ST_GeomFromText('POINT(127.10 37.55)', 4326),
      '{"accel_x": 0.15, "accel_y": 0.04, "accel_z": -9.79, "vibration_rms": 0.19, "speed_kmh": 38}',
      NULL,
      '2026-03-04 16:00:00+09', '2026-03-04 16:00:01+09',
      'RECEIVED'),
 
-    -- GRADE_1 + POTHOLE, DUPLICATED (멱등키 중복 감지 - insp-001과 동일 사건 재수신)
+    -- pci=18.50 (VERY_POOR) + POTHOLE, DUPLICATED (멱등키 중복 감지 - insp-001과 동일 사건 재수신)
     ('00000004-0000-0000-0000-000000000008',
      '00000003-0000-0000-0000-000000000008',
      '00000001-0000-0000-0000-000000000001',
      '00000002-0000-0000-0000-000000000001',
-     'GRADE_1', 'POTHOLE', 0.9721,
+     'POTHOLE', 0.9721, 18.50,
      ST_GeomFromText('POINT(127.02 37.12)', 4326),
      '{"accel_x": 2.31, "accel_y": 0.12, "accel_z": -9.91, "vibration_rms": 1.87, "speed_kmh": 72}',
      NULL,
@@ -308,13 +311,16 @@ VALUES
 
 -- ============================================================
 -- maintenance_records
--- maintenance_type: PATCHING / CRACK_SEALING / RESURFACING / RECONSTRUCTION / OTHER
+-- pci_score 기반 type/priority 결정:
+--   pci < 25  → RECONSTRUCTION / URGENT
+--   pci < 40  → RESURFACING    / HIGH
+--   pci < 55  → PATCHING       / MEDIUM
+--   pci < 70  → CRACK_SEALING  / LOW
 -- maintenance_status: PENDING / SCHEDULED / IN_PROGRESS / COMPLETED / CANCELLED / FAILED
--- maintenance_priority: URGENT / HIGH / MEDIUM / LOW
 -- ============================================================
 INSERT INTO maintenance_records (id, road_segment_id, inspection_event_id, maintenance_type, status, priority, scheduled_at, started_at, completed_at, cost_krw, contractor, notes)
 VALUES
-    -- GRADE_1 포트홀 → RECONSTRUCTION / COMPLETED / URGENT
+    -- pci=18.50 포트홀 → RECONSTRUCTION / COMPLETED / URGENT
     ('00000006-0000-0000-0000-000000000001',
      '00000002-0000-0000-0000-000000000001',
      '00000004-0000-0000-0000-000000000001',
@@ -322,36 +328,36 @@ VALUES
      '2026-03-02 08:00:00+09',
      '2026-03-02 09:00:00+09',
      '2026-03-04 18:00:00+09',
-     48000000, '(주)도로복구전문', 'GRADE_1 포트홀 긴급 조치. 전면 재시공 완료'),
+     48000000, '(주)도로복구전문', 'pci=18.50 포트홀 긴급 조치. 전면 재시공 완료'),
 
-    -- GRADE_2 균열 → CRACK_SEALING / IN_PROGRESS / HIGH
+    -- pci=35.00 균열 → RESURFACING / IN_PROGRESS / HIGH
     ('00000006-0000-0000-0000-000000000002',
      '00000002-0000-0000-0000-000000000002',
      '00000004-0000-0000-0000-000000000002',
-     'CRACK_SEALING', 'IN_PROGRESS', 'HIGH',
+     'RESURFACING', 'IN_PROGRESS', 'HIGH',
      '2026-03-05 08:00:00+09',
      '2026-03-05 08:30:00+09',
      NULL,
-     NULL, '한국도로보수(주)', '균열 실링 작업 진행 중'),
+     NULL, '한국도로보수(주)', 'pci=35.00 균열 재포장 작업 진행 중'),
 
-    -- GRADE_3 침하 → PATCHING / SCHEDULED / MEDIUM
+    -- pci=62.00 침하 → CRACK_SEALING / SCHEDULED / LOW
     ('00000006-0000-0000-0000-000000000003',
      '00000002-0000-0000-0000-000000000003',
      '00000004-0000-0000-0000-000000000003',
-     'PATCHING', 'SCHEDULED', 'MEDIUM',
+     'CRACK_SEALING', 'SCHEDULED', 'LOW',
      '2026-03-10 09:00:00+09',
      NULL, NULL,
-     NULL, '지방도로관리공단', '추가 판단 후 패칭 보수 예정'),
+     NULL, '지방도로관리공단', 'pci=62.00 침하 구간 균열 실링 예정'),
 
-    -- GRADE_1 러팅 → RESURFACING / CANCELLED / HIGH
-    -- (긴급도 높은 인접 구간 작업 우선으로 취소 후 재배정 예정)
+    -- pci=21.00 러팅 → RECONSTRUCTION / CANCELLED / URGENT
+    -- (인접 구간 동일 우선순위 작업 우선 배정으로 취소 후 재배정 예정)
     ('00000006-0000-0000-0000-000000000004',
      '00000002-0000-0000-0000-000000000001',
      '00000004-0000-0000-0000-000000000005',
-     'RESURFACING', 'CANCELLED', 'HIGH',
+     'RECONSTRUCTION', 'CANCELLED', 'URGENT',
      '2026-03-06 08:00:00+09',
      NULL, NULL,
-     NULL, NULL, '인접 구간 GRADE_1 작업 우선 배정으로 취소. 재일정 수립 필요'),
+     NULL, NULL, 'pci=21.00 러팅. 인접 구간 긴급 작업 우선 배정으로 취소. 재일정 수립 필요'),
 
     -- 정기 점검 기반 (inspection_event_id 없음) → OTHER / PENDING / LOW
     ('00000006-0000-0000-0000-000000000005',
@@ -361,69 +367,72 @@ VALUES
      NULL, NULL, NULL,
      NULL, NULL, '강남대로 정기 점검 계획 수립 중. 이벤트 트리거 없는 예방적 유지보수'),
 
-    -- GRADE_2 골재탈리 → PATCHING / FAILED / URGENT
-    -- (계약업체 부도로 작업 실패)
+    -- pci=45.00 골재탈리 → PATCHING / FAILED / MEDIUM
+    -- (계약업체 현장 미도착으로 작업 실패)
     ('00000006-0000-0000-0000-000000000006',
      '00000002-0000-0000-0000-000000000002',
      '00000004-0000-0000-0000-000000000006',
-     'PATCHING', 'FAILED', 'URGENT',
+     'PATCHING', 'FAILED', 'MEDIUM',
      '2026-03-04 13:00:00+09',
      '2026-03-04 13:30:00+09',
      NULL,
-     NULL, '(주)패칭서비스', '계약 업체 현장 미도착. 작업 실패 처리, 대체 업체 배정 필요');
+     NULL, '(주)패칭서비스', 'pci=45.00 골재탈리. 계약 업체 현장 미도착. 작업 실패 처리, 대체 업체 배정 필요');
 
 
 -- ============================================================
 -- alerts
--- alert_type: URGENT / MONITORING / NEED_JUDGEMENT / OTHER
+-- pci_score 기반 alert_type 결정:
+--   pci < 25  → URGENT
+--   pci < 50  → NEED_JUDGEMENT
+--   pci < 70  → MONITORING
+-- maintenance_record_id: road_segment 매핑 성공 시 연결, 없으면 NULL
 -- alert_status: PENDING / SENT / ACKNOWLEDGED / RESOLVED
 -- ============================================================
-INSERT INTO alerts (id, inspection_event_id, alert_type, status, sent_at, acknowledged_at)
+INSERT INTO alerts (id, inspection_event_id, maintenance_record_id, alert_type, status, sent_at, acknowledged_at)
 VALUES
-    -- GRADE_1 포트홀 → URGENT / RESOLVED (조치 완료)
+    -- pci=18.50 포트홀 → URGENT / RESOLVED, maintenance_record=record_1 (재시공 완료)
     ('00000007-0000-0000-0000-000000000001',
      '00000004-0000-0000-0000-000000000001',
+     '00000006-0000-0000-0000-000000000001',
      'URGENT', 'RESOLVED',
      '2026-03-01 09:10:10+09',
      '2026-03-01 09:12:00+09'),
 
-    -- GRADE_2 균열 → MONITORING / ACKNOWLEDGED
+    -- pci=35.00 균열 → NEED_JUDGEMENT / ACKNOWLEDGED, maintenance_record=record_2 (재포장 진행 중)
     ('00000007-0000-0000-0000-000000000002',
      '00000004-0000-0000-0000-000000000002',
-     'MONITORING', 'ACKNOWLEDGED',
+     '00000006-0000-0000-0000-000000000002',
+     'NEED_JUDGEMENT', 'ACKNOWLEDGED',
      '2026-03-01 10:20:10+09',
      '2026-03-01 10:35:00+09'),
 
-    -- GRADE_3 침하 → NEED_JUDGEMENT / SENT (담당자 미확인 상태)
+    -- pci=62.00 침하 → MONITORING / SENT, maintenance_record=record_3 (균열 실링 예정)
     ('00000007-0000-0000-0000-000000000003',
      '00000004-0000-0000-0000-000000000003',
-     'NEED_JUDGEMENT', 'SENT',
+     '00000006-0000-0000-0000-000000000003',
+     'MONITORING', 'SENT',
      '2026-03-01 11:05:10+09',
      NULL),
 
-    -- GRADE_1 러팅 → URGENT / SENT
+    -- pci=21.00 러팅 → URGENT / SENT, maintenance_record=record_4 (재시공 취소됨)
     ('00000007-0000-0000-0000-000000000004',
      '00000004-0000-0000-0000-000000000005',
+     '00000006-0000-0000-0000-000000000004',
      'URGENT', 'SENT',
      '2026-03-03 14:30:10+09',
      NULL),
 
-    -- GRADE_2 골재탈리 → MONITORING / PENDING (아직 발송 전)
+    -- pci=45.00 골재탈리 → NEED_JUDGEMENT / PENDING, maintenance_record=record_6 (패칭 실패)
     ('00000007-0000-0000-0000-000000000005',
      '00000004-0000-0000-0000-000000000006',
-     'MONITORING', 'PENDING',
-     NULL, NULL),
-
-    -- GRADE_3 기타 → NEED_JUDGEMENT / PENDING
-    ('00000007-0000-0000-0000-000000000006',
-     '00000004-0000-0000-0000-000000000007',
+     '00000006-0000-0000-0000-000000000006',
      'NEED_JUDGEMENT', 'PENDING',
      NULL, NULL),
 
-    -- GRADE_3 기타 → OTHER / ACKNOWLEDGED
-    -- (현장 확인 결과 도로 파손이 아닌 도로 표지판 문제로 분류 변경)
-    ('00000007-0000-0000-0000-000000000007',
+    -- pci=63.00 기타, road_segment=NULL (도로 외 지역) → MONITORING / PENDING
+    -- maintenance_record=NULL: road_segment 매핑 불가로 정비 기록 미생성
+    ('00000007-0000-0000-0000-000000000006',
      '00000004-0000-0000-0000-000000000007',
-     'OTHER', 'ACKNOWLEDGED',
-     '2026-03-04 16:00:30+09',
-     '2026-03-04 16:10:00+09');
+     NULL,
+     'MONITORING', 'PENDING',
+     NULL, NULL);

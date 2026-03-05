@@ -5,10 +5,12 @@ import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.FetchType
 import jakarta.persistence.ManyToOne
+import jakarta.persistence.OneToOne
 import jakarta.persistence.Table
 import org.hibernate.annotations.DynamicUpdate
 import self.example.pmssystem.main.domain.type.AlertStatus
 import self.example.pmssystem.main.domain.type.AlertType
+import self.example.pmssystem.main.domain.MaintenanceRecord
 import java.time.OffsetDateTime
 
 @DynamicUpdate
@@ -21,6 +23,9 @@ class Alert(
 
     @Enumerated(EnumType.STRING)
     val alertType: AlertType,
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    val maintenanceRecord: MaintenanceRecord? = null,
 
     ) : JpaBaseEntity() {
 

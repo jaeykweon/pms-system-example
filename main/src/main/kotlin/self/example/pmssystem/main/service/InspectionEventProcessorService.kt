@@ -5,6 +5,7 @@ import org.locationtech.jts.geom.Coordinate
 import org.locationtech.jts.geom.GeometryFactory
 import org.locationtech.jts.geom.PrecisionModel
 import org.slf4j.LoggerFactory
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
@@ -21,15 +22,16 @@ class InspectionEventProcessorService(
     private val inspectionEventRepository: InspectionEventRepository,
     private val roadSegmentRepository: RoadSegmentRepository,
     private val objectMapper: ObjectMapper,
+    private val eventPublisher: ApplicationEventPublisher,
 ) {
 
-    private val log = LoggerFactory.getLogger(javaClass)
+    private val logger = LoggerFactory.getLogger(javaClass)
     private val geometryFactory = GeometryFactory(PrecisionModel(), 4326)
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     fun processOne(eventId: UUID) {
         val inboxEvent = inboxEventRepository.findById(eventId) ?: run {
-            log.warn("InboxEvent not found: id={}", eventId)
+            logger.warn("InboxEvent not found: id={}", eventId)
             return
         }
 
@@ -60,7 +62,7 @@ class InspectionEventProcessorService(
             if (roadSegment != null) {
                 inspectionEvent.assignRoadSegment(roadSegment)
             } else {
-                log.warn(
+                logger.warn(
                     "No road segment found within {}m: lat={}, lon={}",
                     ROAD_SEGMENT_SEARCH_RADIUS_METERS, message.latitude, message.longitude,
                 )
@@ -68,14 +70,15 @@ class InspectionEventProcessorService(
 
             inspectionEventRepository.save(inspectionEvent)
             inboxEvent.markAsProcessed()
+            eventPublisher.publishEvent(InspectionEventSaved(inspectionEvent))
 
-            log.debug(
+            logger.debug(
                 "InboxEvent processed: id={}, device={}, segment={}, detectedAt={}",
                 eventId, message.deviceCode, roadSegment?.segmentCode, message.detectedAt,
             )
         } catch (e: Exception) {
             inboxEvent.markAsFailed(e.message ?: "Unknown error")
-            log.error("Failed to process InboxEvent: id={}", eventId, e)
+            logger.error("Failed to process InboxEvent: id={}", eventId, e)
         }
     }
 }

@@ -51,12 +51,6 @@ CREATE TYPE inbox_status AS ENUM (
     'FAILED'        -- 처리 실패 (재시도 대상)
 );
 
-CREATE TYPE inspection_grade AS ENUM (
-    'GRADE_1',      -- 즉시 조치 필요
-    'GRADE_2',      -- 징후 포착
-    'GRADE_3'       -- 추가 판단 필요
-);
-
 CREATE TYPE defect_type AS ENUM (
     'CRACK',        -- 균열
     'POTHOLE',      -- 포트홀
@@ -232,7 +226,6 @@ CREATE TABLE inspection_events (
     inbox_event_id   UUID              NOT NULL REFERENCES inbox_events(id),
     device_id        UUID              NOT NULL REFERENCES edge_devices(id),
     road_segment_id  UUID              REFERENCES road_segments(id),  -- GPS 매핑 후 채워짐
-    grade            inspection_grade,                                -- NULL = 정상
     defect_type      defect_type,                                     -- NULL = 정상
     confidence_score NUMERIC(5, 4)     NOT NULL CHECK (confidence_score BETWEEN 0 AND 1),
     pci_score        NUMERIC(5, 2)     CHECK (pci_score BETWEEN 0 AND 100),  -- 탐측 시점 PCI 스코어 (엣지 디바이스 제공 시)
@@ -252,7 +245,6 @@ CREATE INDEX idx_inspection_events_detected_at ON inspection_events (detected_at
 CREATE INDEX idx_inspection_events_inbox_id    ON inspection_events (inbox_event_id);
 CREATE INDEX idx_inspection_events_device_id   ON inspection_events (device_id);
 CREATE INDEX idx_inspection_events_segment_id  ON inspection_events (road_segment_id);
-CREATE INDEX idx_inspection_events_grade       ON inspection_events (grade);
 CREATE INDEX idx_inspection_events_created_at  ON inspection_events (created_at DESC);
 CREATE INDEX idx_inspection_events_updated_at  ON inspection_events (updated_at DESC);
 
@@ -314,27 +306,31 @@ CREATE INDEX idx_maintenance_records_created_at ON maintenance_records (created_
 CREATE INDEX idx_maintenance_records_updated_at ON maintenance_records (updated_at DESC);
 
 -- [alerts]
--- 탐측 이벤트 등급에 따라 생성되는 담당자 알림을 관리하는 테이블.
--- inspection_events와 1:1 관계로 설계하여, 이벤트 수신 시 자동으로 생성된다.
--- alert_type은 이벤트 grade에서 결정된다.
---   GRADE_1 → URGENT        (즉시 조치)
---   GRADE_2 → MONITORING    (주기적 모니터링)
---   GRADE_3 → NEED_JUDGEMENT (추가 판단 요청)
+-- PCI 스코어 기반으로 생성되는 담당자 알림을 관리하는 테이블.
+-- alert_type은 pci_score에서 결정된다.
+--   pciScore < 25  → URGENT         (긴급 조치)
+--   pciScore < 50  → NEED_JUDGEMENT (추가 판단 요청)
+--   pciScore < 70  → MONITORING     (모니터링)
+-- maintenance_record_id: 알림과 연계된 정비 기록.
+--   도로 구간이 매핑된 경우에만 maintenance_records가 생성되므로 nullable로 설계한다.
+--   (예: 도로 구간 외 지역 탐측, pci_score가 양호한 경우 등)
 -- status(PENDING→SENT→ACKNOWLEDGED→RESOLVED) 흐름으로
 -- 알림 발송 실패 재시도, 미확인 알림 현황 파악 등에 활용한다.
 CREATE TABLE alerts (
-    id                  UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
-    inspection_event_id UUID         NOT NULL REFERENCES inspection_events(id),
-    alert_type          alert_type   NOT NULL,
-    status              alert_status NOT NULL DEFAULT 'PENDING',
-    sent_at             TIMESTAMPTZ,
-    acknowledged_at     TIMESTAMPTZ,
-    created_at          TIMESTAMPTZ  NOT NULL DEFAULT now(),
-    updated_at          TIMESTAMPTZ  NOT NULL DEFAULT now(),
-    deleted_at          TIMESTAMPTZ
+    id                    UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    inspection_event_id   UUID         NOT NULL REFERENCES inspection_events(id),
+    maintenance_record_id UUID         REFERENCES maintenance_records(id),  -- 연계 정비 기록 (없을 수 있음)
+    alert_type            alert_type   NOT NULL,
+    status                alert_status NOT NULL DEFAULT 'PENDING',
+    sent_at               TIMESTAMPTZ,
+    acknowledged_at       TIMESTAMPTZ,
+    created_at            TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    updated_at            TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    deleted_at            TIMESTAMPTZ
 );
 
-CREATE INDEX idx_alerts_event_id   ON alerts (inspection_event_id);
-CREATE INDEX idx_alerts_status     ON alerts (status);
-CREATE INDEX idx_alerts_created_at ON alerts (created_at DESC);
-CREATE INDEX idx_alerts_updated_at ON alerts (updated_at DESC);
+CREATE INDEX idx_alerts_event_id          ON alerts (inspection_event_id);
+CREATE INDEX idx_alerts_maintenance_record ON alerts (maintenance_record_id);
+CREATE INDEX idx_alerts_status            ON alerts (status);
+CREATE INDEX idx_alerts_created_at        ON alerts (created_at DESC);
+CREATE INDEX idx_alerts_updated_at        ON alerts (updated_at DESC);
