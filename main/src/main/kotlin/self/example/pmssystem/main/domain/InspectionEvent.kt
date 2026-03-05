@@ -11,7 +11,6 @@ import org.hibernate.annotations.DynamicUpdate
 import org.locationtech.jts.geom.Point
 import self.example.pmssystem.main.domain.type.DefectType
 import self.example.pmssystem.main.domain.type.EventStatus
-import self.example.pmssystem.main.domain.type.InspectionGrade
 import java.math.BigDecimal
 import java.time.OffsetDateTime
 
@@ -27,12 +26,10 @@ class InspectionEvent(
     val device: EdgeDevice,
 
     @Enumerated(EnumType.STRING)
-    val grade: InspectionGrade? = null,
-
-    @Enumerated(EnumType.STRING)
     val defectType: DefectType? = null,
 
     val confidenceScore: BigDecimal,
+    val pciScore: BigDecimal? = null,
 
     /**
      * Spring Framework의 Point 클래스가 아님
@@ -57,5 +54,10 @@ class InspectionEvent(
     @Enumerated(EnumType.STRING)
     var status: EventStatus = EventStatus.RECEIVED
         protected set
+
+
+    fun assignRoadSegment(segment: RoadSegment) {
+        this.roadSegment = segment
+    }
 }
 

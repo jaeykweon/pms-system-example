@@ -36,5 +36,23 @@ class InboxEvent(
 
     var processedAt: OffsetDateTime? = null
         protected set
+
+    fun startProcessing() {
+        status = InboxStatus.PROCESSING
+        updatedAt = OffsetDateTime.now()
+    }
+
+    fun markAsProcessed() {
+        status = InboxStatus.PROCESSED
+        processedAt = OffsetDateTime.now()
+        updatedAt = OffsetDateTime.now()
+    }
+
+    fun markAsFailed(message: String) {
+        status = InboxStatus.FAILED
+        errorMessage = message
+        retryCount = (retryCount + 1).toShort()
+        updatedAt = OffsetDateTime.now()
+    }
 }
 

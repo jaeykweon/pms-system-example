@@ -34,6 +34,30 @@ PMS ( Pavement Management System )의 메인 서버
 | `alerts`              | 담당자 알림       | 탐측 등급에 따라 알림을 생성하고 발송·확인 상태를 추적                        |
 
 
+## 테이블 간 관계
+
+| 테이블 | 참조 대상 | 관계 | 설명 |
+|--------|-----------|------|------|
+| `inspection_events` | `inbox_events` | N:1 | 하나의 inbox_event로부터 하나의 inspection_event 생성 |
+| `inspection_events` | `edge_devices` | N:1 | 어떤 디바이스가 탐측했는지 추적 |
+| `inspection_events` | `road_segments` | N:1 (nullable) | 탐측 위치가 속한 도로 구간 (처리 후 매핑) |
+| `pavement_conditions` | `road_segments` | N:1 | 구간별 PCI 점수를 시계열로 누적 |
+| `maintenance_records` | `road_segments` | N:1 | 보수 작업이 수행되는 도로 구간 |
+| `maintenance_records` | `inspection_events` | N:1 (nullable) | 보수 작업을 유발한 탐측 이벤트 (수동 등록 시 null 가능) |
+| `alerts` | `inspection_events` | N:1 | 탐측 이벤트에서 발생한 알림 |
+
+```
+inbox_events ──────────────── inspection_events ──── alerts
+                  1:1(생성)        │          │
+                                  │N:1       │N:1
+                              edge_devices  road_segments
+                                               │1
+                                     ┌─────────┤
+                                     │N        │N
+                          pavement_conditions  maintenance_records
+                                               (inspection_events, nullable)
+```
+
 ## 시각화 HTML 파일
 
 | 파일 | 설명 |

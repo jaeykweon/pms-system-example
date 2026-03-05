@@ -235,6 +235,7 @@ CREATE TABLE inspection_events (
     grade            inspection_grade,                                -- NULL = 정상
     defect_type      defect_type,                                     -- NULL = 정상
     confidence_score NUMERIC(5, 4)     NOT NULL CHECK (confidence_score BETWEEN 0 AND 1),
+    pci_score        NUMERIC(5, 2)     CHECK (pci_score BETWEEN 0 AND 100),  -- 탐측 시점 PCI 스코어 (엣지 디바이스 제공 시)
     location         GEOMETRY(POINT, 4326) NOT NULL,    -- 탐측 GPS 좌표
     sensor_data      JSONB             NOT NULL,         -- 가속도/진동 등 원시 센서 데이터
     image_url        TEXT,                              -- 이미지 업로드가 늦어져 먼저 데이터만 저장되는 상황 발생 가능
