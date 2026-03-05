@@ -6,6 +6,15 @@ PMS ( Pavement Management System )의 메인 서버
 
 (예시 이미지)
 
+- 대시보드: http://localhost:8082/dashboard.html
+- 지도: http://localhost:8082/map.html
+- 인박스 모니터: http://localhost:8082/inbox-monitor.html
+- 탐측 이벤트: http://localhost:8082/inspection-events.html
+- PCI 트렌드: http://localhost:8082/pci-trend.html
+- 유지보수: http://localhost:8082/maintenance.html
+- 알림 센터: http://localhost:8082/alerts.html
+- 디바이스: http://localhost:8082/devices.html
+
 
 ## 역할
 
